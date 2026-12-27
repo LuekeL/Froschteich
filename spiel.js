@@ -20,11 +20,15 @@ const TLEER = {da:{}, wer:'', name:{}, kost:{}, schrank:[], tag:0, fund:null, fu
 // Teleskop. staub: Sternenstaub, fertig: vollendete Sternbilder, linie: gezogene Linien im nächsten, nacht: letzte benutzte Nacht + 1
 const SLEER = {staub:0, fertig:0, linie:0, nacht:0};
 const ZLEER = Object.fromEntries(Object.keys(ZUTAT).map(k => [k,0])), zahl = x => Math.max(0, Math.floor(+x) || 0);
+// Der verborgene Fluss, siehe dort
+const FLUSS0 = {da:0, pech:0, siege:0, tuer:0, nr:0, lohn:0, strich:0, t:0, sicht:0, tag:0, wo:0, akt:0, spur:0, ankh:0, gabe:0, hutte:0};
+const flussNeu = () => ({...FLUSS0, name:'', sattel:['rot'], sitzt:'rot', hab:[], moebel:{}});
 const neu = () => { const grid = Array(56).fill('.'); [16,17,18,23,24,25].forEach(i => grid[i]='w');
   const wild = [['unkraut',1],['unkraut',5],['unkraut',13],['unkraut',28],['unkraut',53],['stumpf',11],['stumpf',36],['fels',44]].map(([a,c]) => ({a,c}));
-  return {v:1, t:0, staub:40, lager:{seerose:0,zaun:1,stein:1}, bretter:0, knochen:{}, tut:0, hind:wild, wuchs:0, wartend:[], grid, put:[{id:'laterne',c:29,s:0}], frogs:[], seen:[], ing:{...ZLEER, kraut:4, pilz:2}, rezepte:[], traenke:{}, versuche:[], wirkt:{}, versatz:0, pack:null, futter:null, moor:{...MOORLEER}, formen:1, lehre:0, zauber:{}, zucht:{stufe:{}, leer:{}}, brut:null, baum:{}, skill:'mond', kessel:1, hoehle:{...HLEER}, tiere:structuredClone(TLEER), sterne:{...SLEER}, kbuch:{}, kat:{}, blut:0, fall:{...FLEER, stein:null}, becken:1, brut2:null, brut3:null, tief:null, filin:0, fund:{}, museum:{}, voll:0, nachzucht:1, spindel:0, rekord:0, glitzer:{}, finster:0, kristall:0, anz:{}, kann:{}, zst:{kreis:1,stern:0,salz:0}, altar:1, koeder:[], pech:0, zaehl:{schatten:0,wiesen:0,kaempfe:0,zucht:0,dachs:0,wut:0}, ziele:[], wuensche:[], erfuellt:0, kleid:{kopf:'rottuch',kleid:'pflaume',hals:'halstuch',stab:'kristallstab'}, schrank:['rottuch','pflaume','halstuch','kristallstab'], trank:2, signs:['kreis'], groggy:{}, team:[], last:Date.now(), besuch:null, naechst:Date.now()+STD/3, hag:{}, ruf:0, elster:null, wild:null, run:null, siege:0, raster:true, tipp:0}; };
+  return {v:1, t:0, staub:40, lager:{seerose:0,zaun:1,stein:1}, bretter:0, knochen:{}, tut:0, hind:wild, wuchs:0, wartend:[], grid, put:[{id:'laterne',c:29,s:0}], frogs:[], seen:[], ing:{...ZLEER, kraut:4, pilz:2}, rezepte:[], traenke:{}, versuche:[], wirkt:{}, versatz:0, pack:null, futter:null, moor:{...MOORLEER}, zaun:[], klotz:0, klotzpech:0, figur:{frosch:0, stern:0, muhme:0}, fluss:flussNeu(), formen:1, lehre:0, zauber:{}, zucht:{stufe:{}, leer:{}}, brut:null, baum:{}, skill:'mond', kessel:1, hoehle:{...HLEER}, tiere:structuredClone(TLEER), sterne:{...SLEER}, kbuch:{}, kat:{}, blut:0, fall:{...FLEER, stein:null}, becken:1, brut2:null, brut3:null, tief:null, filin:0, fund:{}, museum:{}, voll:0, nachzucht:1, spindel:0, rekord:0, glitzer:{}, finster:0, kristall:0, anz:{}, kann:{}, zst:{kreis:1,stern:0,salz:0}, altar:1, koeder:[], pech:0, zaehl:{schatten:0,wiesen:0,kaempfe:0,zucht:0,dachs:0,wut:0}, ziele:[], wuensche:[], erfuellt:0, kleid:{kopf:'rottuch',kleid:'pflaume',hals:'halstuch',stab:'kristallstab'}, schrank:['rottuch','pflaume','halstuch','kristallstab'], trank:2, signs:['kreis'], groggy:{}, team:[], last:Date.now(), besuch:null, naechst:Date.now()+STD/3, hag:{}, ruf:0, elster:null, wild:null, run:null, siege:0, raster:true, tipp:0}; };
 const BK = ['brut','brut2','brut3']; // ein Gelege je Zuchtbecken
 const tierName = s => typeof s === 'string' ? s.replace(/[^\p{L}\p{N} '-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14) : '';
+const istZaun = id => id === 'zaun' || id === 'xzaun';
 // Unvollständige oder fremde Stände dürfen das Spiel nicht zum Absturz bringen.
 function pruefe(x){
   if(!x || x.v !== 1 || !Array.isArray(x.grid) || !x.grid.length || x.grid.length % STUECK || x.grid.length > 5*STUECK) return null;
@@ -55,6 +59,8 @@ function pruefe(x){
   else if(x.anz && x.tiere === undefined && n.tut >= FERTIG) n.neuigkeit ??= 16;
   else if(x.anz && x.becken === undefined && n.tut >= FERTIG) n.neuigkeit ??= 17;
   else if(x.anz && x.fall === undefined && n.tut >= FERTIG) n.neuigkeit ??= 18;
+  else if(x.anz && x.klotz === undefined && n.tut >= FERTIG) n.neuigkeit ??= 19;
+  else if(x.anz && x.fluss === undefined && n.tut >= FERTIG) n.neuigkeit ??= 20;
   // zucht: Stufen je Art und Fehlversuche je Art oder Paar; glitzer: gefundene Glitzerarten, true heißt sichtbar
   const Z = n.zucht && typeof n.zucht === 'object' ? n.zucht : {}, nurArten = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => FROSCH[k]).map(([k,v]) => [k, f(v)]));
   n.zucht = {stufe:nurArten(Z.stufe, v => Math.min(5, zahl(v))), leer:nurArten(Z.leer, zahl)}; n.glitzer = nurArten(n.glitzer, Boolean);
@@ -91,13 +97,18 @@ function pruefe(x){
   n.kleid = s.kleid;
   n.zauber = Object.fromEntries(Object.entries(n.zauber && typeof n.zauber === 'object' ? n.zauber : {}).filter(([k,z]) => n.schrank.includes(k) && n.schrank.includes(z) && KLEID[z].zt));
   n.put = n.put.filter(d => WARE[d.id]?.art === 'deko' && d.c >= 0 && d.c < n.grid.length);
+  n.klotz = zahl(n.klotz); n.klotzpech = zahl(n.klotzpech); n.figur = Object.fromEntries(Object.keys(FIGUR).map(k => [k, zahl(n.figur?.[k])]));
+  // Zäune standen bis 0.9.1 mitten auf dem Feld, jetzt stehen sie an seinem unteren Rand
+  n.zaun = [...(Array.isArray(n.zaun) ? n.zaun : []), ...n.put.filter(d => istZaun(d.id))].map(z => ({id:z?.id, c:z?.c, r:[0,1,2,3].includes(z?.r) ? z.r : 0})).filter(z => istZaun(z.id) && z.c >= 0 && z.c < n.grid.length); n.put = n.put.filter(d => !istZaun(d.id));
   n.put.forEach(d => { const B = d.saat; if(!B) return; if(d.id !== 'beet' || !BEETKRAUT.includes(B.a) || B.b && !BEETKRAUT.includes(B.b) || !(B.t > 0)) delete d.saat; else d.saat = {a:B.a, ...(B.b && {b:B.b}), t:+B.t, ...(B.n > 0 && {n:+B.n})}; });
   const obj = o => o && typeof o === 'object' ? o : {}, Q = obj(n.tiere), arten = Object.keys(TIER).filter(a => obj(Q.da)[a]); // Namen landen in der Seite, darum nur Buchstaben und Ziffern
   n.tiere = {da:Object.fromEntries(arten.map(a => [a,1])), wer:arten.includes(Q.wer) ? Q.wer : arten[0] || '', name:Object.fromEntries(arten.map(a => [a, tierName(obj(Q.name)[a]) || TIER[a].name])), schrank:Object.keys(TIERKLEID).filter(k => Array.isArray(Q.schrank) && Q.schrank.includes(k)), kost:{}, tag:zahl(Q.tag), fund:null, futter:zahl(Q.futter), abend:zahl(Q.abend)};
-  arten.forEach(a => { const k = obj(Q.kost)[a]; if(n.tiere.schrank.includes(k)) n.tiere.kost[a] = k; });
+  arten.forEach(a => { const k = obj(Q.kost)[a]; for(const x of typeof k === 'string' ? [k] : Object.values(obj(k))) if(n.tiere.schrank.includes(x)) (n.tiere.kost[a] ??= {})[TIERKLEID[x].s] = x; }); // bis 0.9.1 trug jedes Tier nur ein Stück
   const F = Q.fund; if(F && (ZUTAT[F.z] && zahl(F.n) || zahl(F.bretter) || zahl(F.staub) || F.knochen)) n.tiere.fund = ZUTAT[F.z] ? {z:F.z, n:Math.min(9,zahl(F.n))} : F.bretter ? {bretter:Math.min(9,zahl(F.bretter))} : F.staub ? {staub:Math.min(99,zahl(F.staub))} : {knochen:1};
   n.sterne = Object.fromEntries(Object.keys(SLEER).map(k => [k, zahl(obj(n.sterne)[k])])); n.sterne.fertig = Math.min(STERNBILD.length, n.sterne.fertig); n.sterne.linie = Math.min((STERNBILD[n.sterne.fertig]?.p.length || 2)-2, n.sterne.linie);
   n.kbuch = Object.fromEntries(KATEGORIE.pflanzen.k.filter(k => obj(n.kbuch)[k]).map(k => [k,1])); n.kat = Object.fromEntries(Object.keys(KATEGORIE).filter(k => obj(n.kat)[k]).map(k => [k,1])); n.blut = zahl(n.blut);
+  { const f = obj(n.fluss), liste = a => Array.isArray(a) ? a : [], m = obj(f.moebel); n.fluss = {...Object.fromEntries(Object.keys(FLUSS0).map(k => [k, zahl(f[k])])), name:tierName(f.name), sattel:['rot','moos','nacht'].filter(k => k === 'rot' || liste(f.sattel).includes(k)), hab:Object.keys(MOEBELWARE).filter(k => liste(f.hab).includes(k)), moebel:{}}; const F = n.fluss;
+    F.sitzt = F.sattel.includes(f.sitzt) ? f.sitzt : 'rot'; F.akt = Math.min(6, F.akt); F.hutte = Math.min(HUTTE.length-1, F.hutte); F.strich = Math.min(3, F.strich); for(const p in MOEBELPLATZ) if(MOEBELWARE[m[p]]?.p === p) F.moebel[p] = m[p]; }
   return n;
 }
 let st = neu(), wolke = null, wolkeZu = false;
@@ -146,7 +157,7 @@ let bild1 = 'titel', notizZeit;
 // Eigener Schlüssel, damit der Spielstand davon unberührt bleibt
 const stumm = (() => { try { return JSON.parse(localStorage.getItem('froschteich-stumm')) || {}; } catch { return {}; } })(); Musik.stumm(!!stumm.musik);
 const laut = (n, x) => { if(!stumm.klang) Laut.spiel(n, x); }, quak = (id, l) => { if(!stumm.klang) Laut.quak(id, l); }, klang = () => laut('lohn');
-function zeige(id){ if(id !== 'kampf') Musik.ort(id === 'teich' ? teichLied() : id === 'karte' && inMoor() ? 'moor' : id === 'wild' && inTief() ? 'tief' : id); if(id !== bild1) $('notiz').hidden = true; bild1 = id; app.querySelectorAll(':scope>section').forEach(s => s.hidden = s.id !== id); }
+function zeige(id){ if(id !== 'kampf') Musik.ort(id === 'teich' ? teichLied() : id === 'karte' && inMoor() ? 'moor' : id === 'wild' && inTief() ? 'tief' : id); if(id !== bild1) $('notiz').hidden = true; bild1 = id; app.querySelectorAll(':scope>section').forEach(s => s.hidden = s.id !== id); buffs(); }
 function notiz(t){ const n = $('notiz'); n.textContent = t; n.hidden = false; clearTimeout(notizZeit); notizZeit = setTimeout(() => n.hidden = true, 3200); }
 let danach = null;
 function fenster(html, zu){ danach = zu || null; dlg.innerHTML = html; if(!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
@@ -164,7 +175,7 @@ const FUNKEL = `<span class="funkel">${'<i></i>'.repeat(5)}</span>`;
 const froschBild = (id, s=stern(id)) => { const b = bild(formName(id, s)), f = s > 1 ? b.replace('<img','<img class="form"') : b; return glanz1(id) ? `<span class="glitz">${f}${FUNKEL}</span>` : f; };
 let aufstieg = null; // zuletzt aufgestiegene Art, bis ihre Verwandlung gezeigt wurde
 let glitzerfund = null; // Art, die gerade zum ersten Mal glitzernd aufgetaucht ist
-function glitzerWurf(id, chance){ if(id in st.glitzer || Math.random() >= chance) return ''; st.glitzer[id] = true; glitzerfund = id; return ` <b>Moment mal … er glitzert!</b> So eine Farbe hat noch niemand gesehen. Im Bestiarium kannst du sie jederzeit an- und ausschalten.`; }
+function glitzerWurf(id, chance){ if(id in st.glitzer || Math.random() >= chance*(figurAn('stern') ? FIGURMAL.stern : 1)) return ''; st.glitzer[id] = true; glitzerfund = id; return ` <b>Moment mal … er glitzert!</b> So eine Farbe hat noch niemand gesehen. Im Bestiarium kannst du sie jederzeit an- und ausschalten.`; }
 function fundBild(id){
   if(glitzerfund === id){ glitzerfund = aufstieg = null; setTimeout(() => laut('glitzer'), 250); return `<div class="glitzerfund">${froschBild(id)}</div>`; }
   if(aufstieg?.id !== id) return bild(id);
@@ -180,8 +191,8 @@ const mitK = (id, w, g=gelernt(id)) => ({id, stern:stern(id), zucht:zuchtstufe(i
 const faehigkeit = id => kannText(kaempfer(id))[0];
 const mal = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
 const kristalle = n => mal(n, 'Magiekristall', 'Magiekristalle');
-const glueck = p => { if(Math.random() >= p*beuteMal()) return ''; st.kristall++; return `<p class="fund">${bild('kristall')} Dazwischen funkelt ein <b>Magiekristall</b>!</p>`; };
-const eichenfrosch = () => imFinstern() && Math.random() < .15*glueckBlut() ? seltener() : wilder('eiche');
+const glueck = p => { if(Math.random() >= p*beuteMal()*irrMal()) return ''; st.kristall++; return `<p class="fund">${bild('kristall')} Dazwischen funkelt ein <b>Magiekristall</b>!</p>`; };
+const eichenfrosch = () => imFinstern() && Math.random() < .15*glueckFrosch() ? seltener() : wilder('eiche');
 const VERSCHENKT = DEKOWARE.filter(k => !WARE[k].stufe); // Seltenes gibt es nur bei der Elster selbst
 const HAB = {w:'Wasserfelder', f:'Felder Waldboden', s:'Felder Sand', r:'Felder Fels', m:'Felder Moor', k:'Felder Kristallboden'}, LEBT = {w:'Wasser', f:'Waldboden', s:'Sand', r:'Fels', m:'Moor', k:'Kristallboden'}, BODEN_ARTEN = Object.keys(HAB);
 const kennt = k => k === 'trank' || (TRANK[k].von ? st.kessel > 2 && TRANK[k].von.every(kennt) : st.rezepte.includes(k)), hat = k => k === 'trank' ? st.trank : st.traenke[k] || 0;
@@ -232,6 +243,8 @@ const frei = h => st.grid.map((g,i) => g === h && i !== ALTAR ? i : -1).filter(i
 const nacht = () => uhr(spielzeit()).p >= .5;
 // Blutmond gibt es erst, wenn man das Nebelmoor kennt. Er verdoppelt die Chance auf seltene Frösche und den Preis der Muhmen
 const blutHeute = () => !!st.moor.pfad && blutTag(HEUTE()), blut = () => nacht() && blutHeute(), klar = () => nacht() && klarTag(HEUTE()), glueckBlut = () => blut() ? 2 : 1;
+// figur: frosch und stern wirken bis zu einem Zeitpunkt, muhme zählt vorbereitete Ausflüge
+const figurAn = k => k === 'muhme' ? st.figur.muhme > 0 : st.figur[k] > Date.now(), glueckFrosch = () => glueckBlut()*(figurAn('frosch') ? FIGURMAL.frosch : 1), irrMal = () => st.run?.irre ? FIGURMAL.muhme : 1;
 const teichLied = () => !nacht() ? 'tag' : blut() ? 'blut' : 'teich';
 // Himmel, Gestirne und Licht nachführen, rechts am Beutel vorbei; zwischen zwei Aufrufen gleitet alles per CSS
 function tageslicht(){
@@ -274,7 +287,10 @@ const AKT = {
 };
 // Manche Deko sieht je nach Tag oder Stunde anders aus
 const dekoBild = id => id === 'steinhaufen' ? ['steinhaufen','steinhaufen1','steinhaufen2'][HEUTE()%3] : id === 'advent' ? 'advent'+adventKerzen() : id === 'daemmerblume' && Math.abs(uhr(spielzeit()).p%.5-.25) < .13 ? 'daemmerzu' : id;
-const EIGEN = ['vogelhaus','beet','teleskop'], hatDeko = id => st.put.some(d => d.id === id), besitzt = id => (st.lager[id]||0)+st.put.filter(d => d.id === id).length;
+// Drehen. s: 0 vorn, 1 vorn gespiegelt, 2 von hinten, 3 und 4 die beiden Seiten. Ohne eigene Seitenansicht wird nur gespiegelt
+const drehbar = id => !!BILD[id+'_s'], weiter = d => drehbar(d.id) ? {0:3, 3:2, 2:4, 4:0}[d.s] ?? 3 : d.s ? 0 : 1;
+const ansicht = d => { const s = drehbar(d.id) ? d.s : d.s ? 1 : 0, h = BILD[d.id+'_h']; return {n:s > 2 ? d.id+'_s' : s === 2 && h ? d.id+'_h' : dekoBild(d.id), m:s === 1 || s === 4 || s === 2 && !h ? 'transform:scaleX(-1)' : ''}; };
+const EIGEN = ['vogelhaus','beet','teleskop'], hatDeko = id => [...st.put, ...st.zaun].some(d => d.id === id), besitzt = id => (st.lager[id]||0)+[...st.put, ...st.zaun].filter(d => d.id === id).length;
 const akt = {}, dekoAuf = c => st.put.find(d => d.c === c), rufbar = d => AKT[d.id] || d.id === 'kessel' || d.id === 'matroschka';
 const spielen = c => Object.keys(akt).filter(id => akt[id].c === c), aktOk = id => { const a = akt[id], d = a && dekoAuf(a.c); return !!d && d.id === a.d && !bauen && wach(id); };
 const freierPlatz = d => { const A = AKT[d.id]; if(!A || A.nachts && !nacht()) return -1; const weg = spielen(d.c).map(id => akt[id].i); return A.p.findIndex((_,i) => !weg.includes(i)); };
@@ -282,13 +298,15 @@ const freierPlatz = d => { const A = AKT[d.id]; if(!A || A.nachts && !nacht()) r
 function lageVon(id){
   const c = ort[id], a = akt[id];
   if(!a) return {l:(sx(c)+.05)*zelle, t:(zeile(c)+hoehe(c))*zelle, w:.9*zelle, z:zeile(c)+2, k:badet(c) ? 'bad' : ''};
-  const A = AKT[a.d]; let [dx,u] = A.p[a.i];
+  const A = AKT[a.d], s = dekoAuf(a.c)?.s || 0, nah = Math.abs(A.p[a.i][0]) < .4; let [dx,u] = A.p[a.i], kl = A.k;
+  if(s > 2 && nah){ u += Math.sign(dx)*.08; dx *= .25; if(kl === 'faehrt' || kl === 'rutscht') kl = 'sitzt'; } // von der Seite sitzen zwei hintereinander
+  if(kl === 'rutscht' && s) kl += ' um';
   if(Math.abs(dx) > .4 && (sx(c)+.5+dx-A.b/2 < 0 || sx(c)+.5+dx+A.b/2 > stuecke()*7)) [dx,u] = A.p.length > 1 ? [0, zeile(c) > 6 ? .98 : 1.18] : [-dx,u]; // am Rand des Grundstücks
-  return {l:(sx(c)+.5+dx-A.b/2)*zelle, t:(zeile(c)+u-.92*A.b)*zelle, w:A.b*zelle, z:zeile(c)+2, k:'spielt '+A.k};
+  return {l:(sx(c)+.5+dx-A.b/2)*zelle, t:(zeile(c)+u-.92*A.b)*zelle, w:A.b*zelle, z:zeile(c)+(s === 2 && nah && a.d === 'bank' ? 0 : 2), k:'spielt '+kl};
 }
 const lageStil = L => `left:${L.l}px;top:${L.t}px;width:${L.w}px;z-index:${L.z};`;
-const SPIELBILD = {haeuschen:() => bild('haeuschen_an'), schaukel:() => bild('schaukel_leer')+bild('schaukel_sitz').replace('<img','<img class="sitz"'), mondspiegel:() => '<img class="spiegel" alt="">'};
-const dekoBau = d => `<button class="deko zst tu ${d.id}" data-c="${d.c}" data-a="${bauen?'':'rufe'}" data-id="${d.c}" aria-label="${WARE[d.id].n}, Frosch rufen" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><span class="dreh" style="${d.s?'transform:scaleX(-1)':''}"><img class="ruhig" src="${bildUri(dekoBild(d.id))}" alt="">${SPIELBILD[d.id] ? `<span class="belebt">${SPIELBILD[d.id]()}</span>` : ''}</span>${'<i></i>'.repeat(3)}</button>`;
+const SPIELBILD = {haeuschen:() => bild('haeuschen_an'), schaukel:d => { const q = d.s > 2 ? '_s' : ''; return bild('schaukel_leer'+q)+bild('schaukel_sitz'+q).replace('<img','<img class="sitz"'); }, mondspiegel:() => '<img class="spiegel" alt="">'};
+const dekoBau = d => `<button class="deko zst tu ${d.id} ${d.s > 1 ? 's'+d.s : ''} ${d.s > 1 && d.id !== 'schaukel' && !(d.id === 'klore' && d.s === 2) ? 'seitlich' : ''}" data-c="${d.c}" data-a="${bauen?'':'rufe'}" data-id="${d.c}" aria-label="${WARE[d.id].n}, Frosch rufen" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><span class="dreh" style="${ansicht(d).m}"><img class="ruhig" src="${bildUri(ansicht(d).n)}" alt="">${SPIELBILD[d.id] && (!(d.s > 1) || d.id === 'schaukel') ? `<span class="belebt">${SPIELBILD[d.id](d)}</span>` : ''}</span>${'<i></i>'.repeat(3)}</button>`;
 function dekoStand(c){
   const el = $('feld').querySelector(`.tu[data-c="${c}"]`); if(!el) return; const wer = spielen(c);
   el.classList.toggle('an', wer.length > 0); el.classList.toggle('zwei', wer.length > 1); el.classList.toggle('gold', wer.length > 1 && !!paarVon(...wer)); el.classList.toggle('schlaf', nacht());
@@ -303,6 +321,10 @@ function hinzu(id, d){
   const alt = akt[id]?.c; delete akt[id]; if(alt !== undefined) dekoStand(alt);
   if(AKT[d.id]) akt[id] = {c:d.c, d:d.id, i:freierPlatz(d), bis:Date.now()+AKT[d.id].ms*(.8+Math.random()*.5)}; // zuletzt gesetzt, damit freierPlatz den Frosch nicht mitzählt
   ort[id] = d.c; ruecke(id);
+}
+// Zwei Frösche, aus denen ein Zuchtfrosch werden kann. Was noch fehlt, kommt zuerst
+function goldPaar(){
+  const P = Object.entries(PAAR).filter(([,Q]) => Q.every(f => st.frogs.includes(f) && wach(f) && !akt[f])), neu = P.filter(([z]) => !meine().includes(z)); return P.length ? zufall(neu.length ? neu : P)[1] : null;
 }
 function aufhoeren(id){
   const {c, d} = akt[id]; delete akt[id]; dekoStand(c);
@@ -363,13 +385,13 @@ function teich(){
   if(bauen) schale();
   if(!bauen) wachsen();
   // Nur einmal aufbauen, damit das Haus beim Neuzeichnen nicht mitten im Schritt stehen bleibt.
-  if(!$('haus')) $('kopf').innerHTML = `${himmelBau()}<div id="ufer">${horizont(huegel)}<button id="baum" data-a="baum" aria-label="Hexenbaum ansehen"></button><div class="h" id="haus" style="left:${hausOrt*100}%"><div class="bein">${bild('bein')}</div><div class="bein">${bild('bein')}</div><button class="rumpf" data-a="haus" aria-label="Ins Hexenhaus gehen">${bild('huette')}<span id="schlaefer"></span></button></div><button id="gast" hidden></button><button id="tier" data-a="tier" hidden></button><button class="x" id="hexenbild" style="left:${hexeOrt*100}%" data-a="schrank" aria-label="Hexe umziehen"></button></div><button class="beutel" data-a="inventar" aria-label="Beutel öffnen">${bild('tasche')}<i></i>${bild('staub')}<span id="staubzahl"></span>${bild('kristall')}<span id="kristallzahl"></span></button>`;
-  zieheAn(); $('hexenbild').innerHTML = bild('hexe'); tierMorgen(); tierZeigen();
+  if(!$('haus')) $('kopf').innerHTML = `${himmelBau()}<div id="ufer">${horizont(huegel)}<button id="baum" data-a="baum" aria-label="Hexenbaum ansehen"></button><button id="hutte" data-a="huttetippen" hidden></button><button id="becken" data-a="becken" hidden></button><button id="reit" data-a="er" hidden></button><div class="h" id="haus" style="left:${hausOrt*100}%"><div class="bein">${bild('bein')}</div><div class="bein">${bild('bein')}</div><button class="rumpf" data-a="haus" aria-label="Ins Hexenhaus gehen">${bild('huette')}<span id="schlaefer"></span></button><button id="klammer" data-a="er" aria-label="Er hängt an deinem Haus" hidden></button></div><button id="gast" hidden></button><button id="tier" data-a="tier" hidden></button><button class="x" id="hexenbild" style="left:${hexeOrt*100}%" data-a="schrank" aria-label="Hexe umziehen"></button></div><button class="beutel" data-a="inventar" aria-label="Beutel öffnen">${bild('tasche')}<i></i>${bild('staub')}<span id="staubzahl"></span>${bild('kristall')}<span id="kristallzahl"></span></button>`;
+  zieheAn(); $('hexenbild').innerHTML = bild('hexe'); tierMorgen(); tierZeigen(); erZeigen();
   $('teich').classList.toggle('advent', istDezember());
   const wuchs = Math.min(4, Math.ceil(knospen()/5)+(knospen() > 14)); const S = st.hoehle.samen; $('baum').hidden = st.tut < FERTIG || !S; $('baum').setAttribute('aria-label', S < 2 ? 'Lockere Erde' : S < 3 ? 'Ein kleiner Keimling' : 'Hexenbaum ansehen'); $('baum').className = S < 3 ? 'w0' : 'w'+wuchs; $('baum').innerHTML = S < 3 ? bild(S < 2 ? 'erdfleck' : 'saatfleck')+(S < 2 ? '<i class="punkt"></i>' : '') : bild('baum'+wuchs)+(Object.keys(BAUM).some(bezahlbar) ? '<i class="punkt"></i>' : '');
   $('staubzahl').textContent = st.staub; $('kristallzahl').textContent = st.kristall;
   const eule = nacht() && st.filin; elsterHeute(); $('nav').innerHTML = [['laterne','Gestalten','bauen'],['teich','Bestiarium','buch'],eule ? ['uhu','Filin','laden'] : [elsterHeute().art === 'weg' ? 'feder' : schlaeft() ? 'elsterschlaf' : elsterHeute().art ? 'elsterrot' : 'elster','Elster','laden'],['kessel','Kessel','kessel']].map(([b,t,a]) => `<button data-a="${a}" class="${a === 'laden' && flug ? 'flug' : ''}">${bild(b)}${t}${a === 'buch' && zielFertig().length || eule && a === 'laden' && (funde() || leseBar() || filinFeder() && (!st.fall.tag || HEUTE() >= st.fall.tag)) || a === 'laden' && elsterHeute().art !== 'weg' && !schlaeft() && (st.elster.geschenk || st.wuensche.some(wunschOk) || elsterHeute().art !== 'rot' && fallOffen() && (!st.fall.an || st.fall.da)) ? '<i class="punkt" aria-label="Etwas ist fertig"></i>' : ''}</button>`).join(''); flug = false;
-  $('los').textContent = st.run ? inMoor() ? 'Weiter im Nebelmoor' : inTief() ? 'Weiter in der Höhle' : imBau() ? 'Weiter im Dachsbau' : inKrone() ? 'Weiter in der Baumkrone' : imFinstern() ? 'Weiter in der Finsternis' : 'Weiter in der Rieseneiche' : st.tut < FERTIG ? `Zur Rieseneiche mit 3 Fröschen` : st.moor.pfad ? 'Rieseneiche' : 'Zur Hohlen Rieseneiche'; $('zurwildnis').textContent = st.moor.pfad ? 'Wildnis' : 'In die Wildnis'; $('zurwildnis').hidden = !st.siege || !!st.run; $('los').classList.toggle('glimmt', !!st.finster && !st.run || imFinstern()); $('zummoor').hidden = !st.moor.pfad || !!st.run;
+  $('los').textContent = st.run ? inMoor() ? 'Weiter im Nebelmoor' : inTief() ? 'Weiter in der Höhle' : imBau() ? 'Weiter im Dachsbau' : inKrone() ? 'Weiter in der Baumkrone' : inFluss() ? 'Weiter am Fluss' : inHalle() ? 'Zurück durch die Tür' : imFinstern() ? 'Weiter in der Finsternis' : 'Weiter in der Rieseneiche' : st.tut < FERTIG ? `Zur Rieseneiche mit 3 Fröschen` : st.moor.pfad ? 'Rieseneiche' : 'Zur Hohlen Rieseneiche'; $('zurwildnis').textContent = st.moor.pfad ? 'Wildnis' : 'In die Wildnis'; $('zurwildnis').hidden = !st.siege || !!st.run; $('los').classList.toggle('glimmt', !!st.finster && !st.run || imFinstern()); $('zummoor').hidden = !st.moor.pfad || !!st.run;
   zelle = Math.floor(Math.min(R.clientWidth/7, R.clientHeight/8.25)); // oben bleibt Luft, weil Deko und badende Frösche über ihr Feld hinausragen
   const n = stuecke(), F = $('feld'), key = st.grid.join(''); if(key !== bodenKey){ bodenKey = key; bodenBilder = LAGE.slice(0,n).map((_,i) => `url("${boden(i,st.grid)}")`); }
   F.style.cssText = `--z:${zelle}px;width:${zelle*7*n}px;height:${zelle*8}px;margin-top:${zelle*.25}px;background-size:${zelle*7}px 100%;background-repeat:no-repeat;background-position:${LAGE.slice(0,n).map(x => `${(x-links(n))*7*zelle}px 0`).join(',')};background-image:${bodenBilder.join(',')}`;
@@ -379,12 +401,13 @@ function teich(){
   h += st.put.filter(d => WARE[d.id].licht).map(d => `<div class="schein" data-c="${d.c}" style="--licht:${WARE[d.id].licht};${pos(d.c,2.6,-.9)}height:${zelle*2.6}px"></div>`).join('');
   h += `<button id="altar" data-a="altar" aria-label="${st.koeder.some(Boolean) ? 'Altar mit Köder' : 'Altar'}" style="${pos(ALTAR,1.35,-.1)}z-index:4">${reif() ? '<b>Es zappelt!</b>' : e ? `<b>+${e} Staub</b>` : ''}${altarBild()}</button>`; reifGezeigt = reif();
   if(!bauen) BK.forEach((k,i) => { const B = st[k]; if(!B) return; const F = brutFertig(B), c = BRUTORT[i]; h += `<button class="gelege" id="gelege${i ? i+1 : ''}" data-a="zucht" data-id="${k}" aria-label="Gelege${F ? ', etwas zappelt' : ''}" style="left:${sx(c)*zelle}px;top:${(zeile(c)+.06)*zelle}px;width:${.92*zelle}px;z-index:${F ? 13 : 5}">${F ? '<b>Geschlüpft!</b>' : ''}${bild(brutBild(B))}</button>`; }); brutGezeigt = brutSchluessel();
-  h += st.put.filter(d => WARE[d.id].zeichen).map(d => `<button class="deko zst" data-c="${d.c}" data-a="${bauen?'':'zstein'}" data-id="${WARE[d.id].zeichen}" aria-label="${WARE[d.id].n}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(d.id)}" alt="" style="${d.s?'transform:scaleX(-1)':''}"></button>`).join('');
-  h += st.put.filter(d => d.id === 'vogelhaus').map(d => `<button class="deko zst vh" data-c="${d.c}" data-a="${bauen?'':'vogelhaus'}" aria-label="Vogelhaus${st.futter ? ' mit Futter' : ''}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(d.id)}" alt="" style="${d.s?'transform:scaleX(-1)':''}">${st.futter ? `<img class="futter" src="${bildUri('t_'+st.futter.k)}" alt="">` : ''}</button>`).join('');
+  h += st.put.filter(d => WARE[d.id].zeichen).map(d => `<button class="deko zst" data-c="${d.c}" data-a="${bauen?'':'zstein'}" data-id="${WARE[d.id].zeichen}" aria-label="${WARE[d.id].n}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="" style="${ansicht(d).m}"></button>`).join('');
+  h += st.put.filter(d => d.id === 'vogelhaus').map(d => `<button class="deko zst vh" data-c="${d.c}" data-a="${bauen?'':'vogelhaus'}" aria-label="Vogelhaus${st.futter ? ' mit Futter' : ''}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="" style="${ansicht(d).m}">${st.futter && !(d.s > 1) ? `<img class="futter" src="${bildUri('t_'+st.futter.k)}" alt="">` : ''}</button>`).join('');
   h += st.put.filter(d => d.id === 'beet').map(beetBau).join(''); beetGezeigt = beetSchluessel();
-  h += st.put.filter(d => d.id === 'teleskop').map(d => `<button class="deko zst teleskop" data-c="${d.c}" data-a="${bauen?'':'teleskop'}" aria-label="Teleskop" style="${pos(d.c,.98,-.18)}height:${zelle*1.06}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(d.id)}" alt="" style="${d.s?'transform:scaleX(-1)':''}"></button>`).join('');
+  h += st.put.filter(d => d.id === 'teleskop').map(d => `<button class="deko zst teleskop" data-c="${d.c}" data-a="${bauen?'':'teleskop'}" aria-label="Teleskop" style="${pos(d.c,.98,-.18)}height:${zelle*1.06}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="" style="${ansicht(d).m}"></button>`).join('');
+  h += st.zaun.map(zaunBau).join('');
   h += st.put.filter(rufbar).map(dekoBau).join('');
-  h += st.put.filter(d => !WARE[d.id].zeichen && !EIGEN.includes(d.id) && !rufbar(d)).map(d => `<div class="deko ${d.id}" data-c="${d.c}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><img src="${bildUri(dekoBild(d.id))}" alt="${WARE[d.id].n}" style="${d.s?'transform:scaleX(-1)':''}">${d.id === 'maske' ? '<i></i><i></i>' : d.id === 'nebelkerze' ? `<img class="nhaende" src="${bildUri('nhaende')}" alt="">` : ''}</div>`).join('');
+  h += st.put.filter(d => !WARE[d.id].zeichen && !EIGEN.includes(d.id) && !rufbar(d)).map(d => `<div class="deko ${d.id}" data-c="${d.c}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><img src="${bildUri(ansicht(d).n)}" alt="${WARE[d.id].n}" style="${ansicht(d).m}">${d.id === 'maske' && !(d.s > 1) ? '<i></i><i></i>' : d.id === 'nebelkerze' ? `<img class="nhaende" src="${bildUri('nhaende')}" alt="">` : ''}</div>`).join('');
   Object.keys(akt).forEach(id => { if(!st.frogs.includes(id) || !aktOk(id)) delete akt[id]; });
   st.frogs.forEach(id => { const c = ort[id]; if(akt[id]) return; if(!(c >= 0 && !AKT[dekoAuf(c)?.id] && !brutAuf(c) && (imKessel(c) ? !bauen : st.grid[c] === FROSCH[id].h))) ort[id] = setze(id); });
   h += st.frogs.map(id => { const L = lageVon(id); return `<button class="frosch ${wach(id)?'':'groggy'} ${L.k}" data-a="${bauen?'':'steck'}" data-id="${id}" id="f_${id}" aria-label="${FROSCH[id].n}" style="${lageStil(L)}${bauen?';pointer-events:none;opacity:.55':''}">${froschBild(id)}${'<i class="blub"></i>'.repeat(4)}</button>`; }).join('');
@@ -440,7 +463,7 @@ setInterval(() => {
   Object.keys(akt).filter(id => !aktOk(id) || vorbei(id)).forEach(aufhoeren);
   const id = zufall(st.frogs.filter(id => wach(id) && !akt[id])); if(!id) return;
   // Höchstens zwei Drittel spielen gleichzeitig, der Rest hüpft wie gewohnt umher
-  const lockt = st.put.filter(d => freierPlatz(d) >= 0), d = lockt.length && Object.keys(akt).length < Math.ceil(st.frogs.length*2/3) && Math.random() < .4 && zufall(lockt); if(d) return hinzu(id, d);
+  const lockt = st.put.filter(d => freierPlatz(d) >= 0), d = lockt.length && Object.keys(akt).length < Math.ceil(st.frogs.length*2/3) && Math.random() < .4 && zufall(lockt); if(d?.id === 'bank' && !spielen(d.c).length && Math.random() < 1/3){ const P = goldPaar(); if(P) return P.forEach(f => hinzu(f, d)); } if(d) return hinzu(id, d);
   const vorher = ort[id]; ort[id] = setze(id);
   if(ort[id] === vorher && badet(vorher)) return; // bleibt noch im Kessel sitzen
   ruecke(id);
@@ -468,12 +491,12 @@ async function hausSpaziert(){
   unterwegs = true;
   const neuer = zufall(weit(HAUSPLATZ).filter(p => !amBaum(p, 88) && p !== hausOrt && !imWeg(p, hexeOrt))) ?? zufall(weit(HAUSPLATZ).filter(p => !amBaum(p, 88) && p !== hausOrt)), umweg = zufall(weit(HAUSPLATZ).filter(p => !amBaum(p, 88) && p !== hausOrt && p !== neuer));
   H.classList.add('steht'); await warte(1700);
-  for(const p of [umweg, neuer]){
+  for(const p of [umweg, neuer]){ erFolgt(p*app.clientWidth);
     const ms = Math.max(900, Math.abs(p-hausOrt)*app.clientWidth*26);
     H.classList.add('geht'); H.style.transition = `left ${ms}ms linear`; H.style.left = p*100+'%'; hausOrt = p;
     await warte(ms); H.classList.remove('geht'); await warte(600);
   }
-  H.classList.remove('steht'); await warte(1500); unterwegs = false; gastOrt();
+  H.classList.remove('steht'); erSchlaeft(); await warte(1500); await erKette; unterwegs = false; gastOrt();
   return true;
 }
 (function hausUhr(ms){ setTimeout(async () => hausUhr(await hausSpaziert() ? 35000+Math.random()*35000 : 5000), ms); })(12000);
@@ -483,7 +506,8 @@ async function hexeSpaziert(){
   const X = $('hexenbild');
   if(!X || unterwegs || bild1 !== 'teich' || dlg.open || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return false;
   const ziel = zufall(weit([.03,.12,.21,.3,.39,.51,.6,.7,.8]).filter(p => !amBaum(p, 50) && Math.abs(p-hexeOrt) > .08 && !imWeg(hausOrt, p))); if(ziel === undefined) return false;
-  unterwegs = true; const ms = Math.max(900, Math.abs(ziel-hexeOrt)*app.clientWidth*24);
+  unterwegs = true; if(erDa() && !erUnterwegs && !erImHaus() && Math.abs(ziel-hexeOrt) > .15 && Math.random() < .4){ await ausritt(ziel); unterwegs = false; return true; }
+  const ms = Math.max(900, Math.abs(ziel-hexeOrt)*app.clientWidth*24);
   X.classList.toggle('links', ziel < hexeOrt); X.classList.add('geht');
   X.style.transition = `left ${ms}ms linear`; X.style.left = ziel*100+'%'; const L = ziel < hexeOrt; hexeOrt = ziel; tierLauf(ms, L);
   await warte(ms); X.classList.remove('geht'); $('tier')?.classList.remove('geht'); unterwegs = false;
@@ -492,24 +516,45 @@ async function hexeSpaziert(){
 (function hexenUhr(ms){ setTimeout(async () => hexenUhr(await hexeSpaziert() ? 15000 : 4000), ms); })(5000);
 
 let bauKat = '';
+/* Zäune stehen auf der Kante eines Feldes. r: 0 unten, 1 rechts, 2 oben, 3 links. Dieselbe Kante gehört zwei Feldern, darum wird sie zum Vergleichen vereinheitlicht */
+let zaunWahl = null, tipp = null;
+const kante = (c, r) => { const x = sx(c), y = zeile(c), n = stuecke(); return r === 2 && y ? feldNr(x,y-1,n)+':0' : r === 3 && x ? feldNr(x-1,y,n)+':1' : c+':'+r; };
+const zaunAn = (c, r) => st.zaun.find(z => kante(z.c,z.r) === kante(c,r));
+function feldKante(e){ // die nächste Kante unter dem Finger, d: Abstand in Feldern
+  const q = $('feld').getBoundingClientRect(), x = (e.clientX-q.left)/zelle, y = (e.clientY-q.top)/zelle, fx = x-Math.floor(x), fy = y-Math.floor(y), w = [1-fy, 1-fx, fy, fx], r = w.indexOf(Math.min(...w)); return {c:feldBei(e), r, d:w[r]};
+}
+const zaunNah = e => { const k = feldKante(e), z = k.c >= 0 && zaunAn(k.c,k.r); return z && k.d < (dekoAuf(k.c) ? .16 : .3) ? z : null; };
+function zaunBau(z){
+  const x = sx(z.c), y = zeile(z.c), quer = z.r%2 === 0, W = quer ? 1 : 24/72, H = (quer ? 64 : 116)/72, X = quer ? x : x+(z.r === 1)-W/2, Y = quer ? y+(z.r === 0 ? 1 : .3)-58/72 : y+1-112/72, L = WARE[z.id].licht;
+  return (L ? `<div class="schein" style="--licht:${L};left:${(X+W/2-.9)*zelle}px;top:${(Y+H/2-.9)*zelle}px;width:${1.8*zelle}px;height:${1.8*zelle}px"></div>` : '')+`<div class="deko zaun ${zaunWahl === z ? 'gewz' : ''}" style="left:${X*zelle}px;top:${Y*zelle}px;width:${W*zelle}px;height:${H*zelle}px;z-index:${quer ? y+(z.r === 0 ? 2 : 1) : y+2}"><img src="${bildUri(z.id+(quer ? '_q' : '_l'))}" alt="${WARE[z.id].n}"></div>`;
+}
 function schale(){
   const alle = [...BODEN_ARTEN, ...DEKO].filter(k => st.lager[k] > 0), inKat = (k, f) => f === 'boden' ? WARE[k].art === 'boden' : WARE[k].kat === f, kats = ['boden', ...Object.keys(KATEGORIE)].filter(f => alle.some(k => inKat(k,f)));
   if(!kats.includes(bauKat)) bauKat = ''; const da = bauKat ? alle.filter(k => inKat(k,bauKat)) : alle;
   $('schalenkat').hidden = kats.length < 2; $('schalenkat').innerHTML = ['', ...kats].map(f => `<button data-a="baukat" data-id="${f}" aria-pressed="${f === bauKat}">${f ? KATEGORIE[f]?.n || 'Böden' : 'Alles'}</button>`).join('');
   if(werkzeug && !st.lager[werkzeug]) werkzeug = null;
   $('schale').innerHTML = da.map(k => `<button data-a="nimm" data-id="${k}" aria-pressed="${werkzeug===k}">${bild(k)}${WARE[k].n} ×${st.lager[k]}</button>`).join('');
-  const d = st.put.find(x => x.c === gewaehlt), b = !d && bodenAuf(gewaehlt), w = d ? d.id : b && st.grid[gewaehlt];
-  $('bautext').textContent = w ? `${WARE[w].n} ausgewählt. Zum Verschieben gedrückt halten.` : werkzeug ? `${WARE[werkzeug].n}: Tippe auf ein Feld.` : da.length ? 'Antippen oder gedrückt halten und ziehen. Auch liegende Böden lassen sich verschieben.' : 'Dein Lager ist leer. Was schon steht oder liegt, kannst du gedrückt halten und verschieben.';
-  $('sp').hidden = !d; $('ep').hidden = !w; $('rasterknopf').textContent = st.raster ? 'Raster aus' : 'Raster an';
+  if(gewaehlt !== null || werkzeug || !st.zaun.includes(zaunWahl)) zaunWahl = null;
+  const d = st.put.find(x => x.c === gewaehlt), b = !d && bodenAuf(gewaehlt), w = zaunWahl ? zaunWahl.id : d ? d.id : b && st.grid[gewaehlt];
+  $('bautext').textContent = w ? `${WARE[w].n} ausgewählt. Zum Verschieben gedrückt halten.` : istZaun(werkzeug) ? `${WARE[werkzeug].n}: Tippe an den Rand eines Feldes.` : werkzeug ? `${WARE[werkzeug].n}: Tippe auf ein Feld.` : da.length ? 'Antippen oder gedrückt halten und ziehen. Auch liegende Böden lassen sich verschieben.' : 'Dein Lager ist leer. Was schon steht oder liegt, kannst du gedrückt halten und verschieben.';
+  $('sp').hidden = !d && !zaunWahl; $('sp').textContent = zaunWahl || d && drehbar(d.id) ? 'Drehen' : 'Spiegeln'; $('ep').hidden = !w; $('rasterknopf').textContent = st.raster ? 'Raster aus' : 'Raster an';
 }
 const bodenAuf = i => i >= 0 && i !== ALTAR && !imWegSteht(i) && WARE[st.grid[i]]?.art === 'boden';
 function einpacken(){
+  if(zaunWahl){ st.zaun = st.zaun.filter(z => z !== zaunWahl); st.lager[zaunWahl.id] = (st.lager[zaunWahl.id]||0)+1; zaunWahl = null; sichern(); return teich(); }
   const d = st.put.find(x => x.c === gewaehlt), k = d ? d.id : bodenAuf(gewaehlt) && st.grid[gewaehlt]; if(!k) return; if(d?.saat) return notiz(VOLLESBEET); let t = '';
   if(d) st.put = st.put.filter(x => x !== d);
   else { const grund = bodenGrund('.', gewaehlt); if(grund) return notiz(grund); const neu = st.grid.map((g,j) => j === gewaehlt ? '.' : g); t = ausziehen(ziehtAus(neu, k, gewaehlt)); st.grid = neu; }
   st.lager[k] = (st.lager[k]||0)+1; gewaehlt = null; sichern(); teich(); if(t) notiz(t);
 }
 function baue(i){
+  const K = tipp && feldBei(tipp) === i ? feldKante(tipp) : {c:i, r:0, d:1};
+  if(istZaun(werkzeug)){
+    const da = zaunAn(K.c,K.r); if(da){ werkzeug = gewaehlt = null; zaunWahl = da; return teich(); }
+    st.zaun.push({id:werkzeug, c:K.c, r:K.r}); st.lager[werkzeug]--; gewaehlt = null; sichern(); return teich();
+  }
+  if(!werkzeug && tipp && zaunNah(tipp)){ gewaehlt = null; zaunWahl = zaunNah(tipp); return teich(); }
+  zaunWahl = null;
   const d = st.put.find(x => x.c === i);
   if(!werkzeug || (d && WARE[werkzeug].art === 'deko')){ gewaehlt = d || bodenAuf(i) ? i : null; werkzeug = null; return teich(); }
   if(imWegSteht(i)) return notiz('Hier muss erst etwas weggeräumt werden.');
@@ -531,7 +576,7 @@ function baue(i){
 let griff = null, abgesetzt = 0; const VOLLESBEET = 'In diesem Beet wächst noch etwas. Ernte es zuerst.';
 const bodenGrund = (k, i) => st.grid[i] === k ? 'Das ist hier schon.'
   : st.grid[i] === '.' ? '' : (w => w && !(w.length && st.tut < FERTIG) ? '' : w ? 'Hier wohnen Frösche. Schaffe ihnen erst woanders Platz.' : 'Hier wohnt dein Team, und das ist gerade unterwegs.')(ziehtAus(st.grid.map((g,j) => j === i ? k : g), st.grid[i], i));
-const hindernis = (d, i) => i === d.c || i === d.von ? '' : i === ALTAR ? 'Hier steht der Altar.' : imWegSteht(i) ? 'Hier muss erst etwas weggeräumt werden.' : WARE[d.id].art === 'boden' && d.id === 'w' && st.put.find(x => x.c === i)?.saat ? VOLLESBEET : WARE[d.id].art === 'boden' ? d.von >= 0 ? st.grid[i] === d.id ? 'Das ist hier schon.' : '' : bodenGrund(d.id, i) : st.put.some(x => x.c === i) ? 'Hier steht schon etwas.'
+const hindernis = (d, i) => istZaun(d.id) ? '' : i === d.c || i === d.von ? '' : i === ALTAR ? 'Hier steht der Altar.' : imWegSteht(i) ? 'Hier muss erst etwas weggeräumt werden.' : WARE[d.id].art === 'boden' && d.id === 'w' && st.put.find(x => x.c === i)?.saat ? VOLLESBEET : WARE[d.id].art === 'boden' ? d.von >= 0 ? st.grid[i] === d.id ? 'Das ist hier schon.' : '' : bodenGrund(d.id, i) : st.put.some(x => x.c === i) ? 'Hier steht schon etwas.'
   : !!WARE[d.id].nass !== (st.grid[i] === 'w') ? (WARE[d.id].nass ? 'Das gehört aufs Wasser.' : 'Das braucht festen Boden.') : '';
 // Ein liegender Boden zieht um. Ist das Ziel belegt, tauschen beide, so verliert kein Frosch seinen Platz
 function bodenUmzug(von, i){
@@ -577,11 +622,11 @@ const wischEnde = e => { if(!wisch || e.pointerId !== wisch.id) return; if(wisch
 addEventListener('pointerup', wischEnde); addEventListener('pointercancel', wischEnde);
 $('feld').addEventListener('pointerdown', e => {
   if(!bauen || griff || !e.isPrimary || e.button) return;
-  const c = feldBei(e), boden = c >= 0 && c !== ALTAR && !imWegSteht(c) && WARE[st.grid[c]]?.art === 'boden', d = st.put.find(x => x.c === c) || boden && {id:st.grid[c], c:-1, von:c}; if(!d) return;
+  tipp = e; const c = feldBei(e), Z = !werkzeug && zaunNah(e), boden = c >= 0 && c !== ALTAR && !imWegSteht(c) && WARE[st.grid[c]]?.art === 'boden', d = Z ? {id:Z.id, c:-1, zaun:Z} : st.put.find(x => x.c === c) || boden && {id:st.grid[c], c:-1, von:c}; if(!d) return;
   const g = griff = {d, id:e.pointerId, x:e.clientX, y:e.clientY, s0:$('feldrahmen').scrollLeft, letzt:e, hoch:false};
   g.uhr = setTimeout(() => {
     if(griff !== g) return;
-    g.hoch = true; werkzeug = null; gewaehlt = d.von >= 0 ? null : d.c; schale(); if(d.von >= 0){ geistAn(g); $('bautext').textContent = `${WARE[d.id].n}: Auf ein anderes Feld ziehen.`; $('feld').querySelector(`.zelle[data-id="${d.von}"]`)?.classList.add('weg'); }
+    g.hoch = true; werkzeug = null; gewaehlt = d.von >= 0 || d.zaun ? null : d.c; schale(); if(d.zaun){ geistAn(g); $('bautext').textContent = `${WARE[d.id].n}: An den Rand eines Feldes ziehen.`; } if(d.von >= 0){ geistAn(g); $('bautext').textContent = `${WARE[d.id].n}: Auf ein anderes Feld ziehen.`; $('feld').querySelector(`.zelle[data-id="${d.von}"]`)?.classList.add('weg'); }
     try { $('feld').setPointerCapture(g.id); } catch {}
     ziehe(g.letzt);
   }, 280);
@@ -613,8 +658,9 @@ const absetzen = e => {
   const i = e.type === 'pointerup' ? feldBei(e) : -1, grund = i < 0 ? '' : hindernis(g.d, i);
   if(g.geist){
     const k = g.d.id; g.geist.remove();
+    if(g.d.zaun){ const K = i >= 0 && feldKante(e); if(K && !zaunAn(K.c,K.r)) Object.assign(g.d.zaun, {c:K.c, r:K.r}); zaunWahl = g.d.zaun; gewaehlt = null; sichern(); return teich(); }
     if(g.d.von >= 0){ const t = i >= 0 && i !== g.d.von && !grund ? bodenUmzug(g.d.von, i) : grund; gewaehlt = null; teich(); if(t) notiz(t); return; }
-    if(i >= 0 && !grund && st.lager[k] > 0){ werkzeug = k; baue(i); werkzeug = null; gewaehlt = WARE[k].art === 'deko' ? i : null; }
+    if(i >= 0 && !grund && st.lager[k] > 0){ werkzeug = k; tipp = e; baue(i); werkzeug = null; gewaehlt = WARE[k].art === 'deko' && !istZaun(k) ? i : null; }
     else if(e.type === 'pointerup' && Math.hypot(e.clientX-g.x, e.clientY-g.y) < 12) werkzeug = k; // nur lange getippt
     teich(); if(grund) notiz(grund);
     return;
@@ -631,7 +677,7 @@ $('feld').addEventListener('contextmenu', e => { if(bauen) e.preventDefault(); }
 /* ---------- Bestiarium, Team, Kessel ---------- */
 function buch(){
   const alle = Object.keys(FROSCH), natur = NATUR, ids = alle.filter(id => natur.includes(id) || HOEHLENART.includes(id) && st.hoehle.da || MOORART.includes(id) && st.moor.tief || meine().includes(id)), hatM = meine().filter(moorArt).length, hatH = meine().filter(tiefArt).length, hatN = meine().filter(id => natur.includes(id)).length, hatZ = meine().filter(id => FROSCH[id].nur === 'zucht').length, z = zielFertig().length;
-  fenster(kopf('Bestiarium') + `<p>${hatN} von ${natur.length} Arten erforscht${hatZ ? ` und ${mal(hatZ,'Zuchtfrosch','Zuchtfrösche')}` : ''}${hatH ? `, dazu ${mal(hatH,'Höhlenfrosch','Höhlenfrösche')}` : ''}${hatM ? `, dazu ${hatM} aus dem Tiefen Nebelmoor` : ''}${meine().includes('blick') ? ` ${hatH || hatM ? 'und' : ', dazu'} einer von jenseits des Portals` : ''}. Tippe auf einen Eintrag.</p><p><button class="${z?'haupt':''}" data-a="ziele">Forschungsziele${z ? ` (${z} fertig)` : ''}</button></p><div class="buch">${ids.map(id => { const k = meine().includes(id); return `<button class="${k?stern(id)>5?'gold':'':'neu'}" data-a="steck" data-id="${id}">${k ? froschBild(id) : bild(id)}${k || st.seen.includes(id) ? FROSCH[id].n : 'Unbekannt'}${k ? zeigSterne(id)+(zuchtOk() && zuechtbar(id) ? `<small class="zpunkte" aria-label="Zuchtstufe ${zuchtstufe(id)} von 5">Zucht ${zuchtstufe(id)}/5</small>` : '') : ''}</button>`; }).join('')}</div>`, bild1 === 'teich' ? teich : null);
+  fenster(kopf('Bestiarium') + `<p>${hatN} von ${natur.length} Arten erforscht${hatZ ? ` und ${mal(hatZ,'Zuchtfrosch','Zuchtfrösche')}` : ''}${hatH ? `, dazu ${mal(hatH,'Höhlenfrosch','Höhlenfrösche')}` : ''}${hatM ? `, dazu ${hatM} aus dem Tiefen Nebelmoor` : ''}${meine().includes('blick') ? ` ${hatH || hatM ? 'und' : ', dazu'} einer von jenseits des Portals` : ''}. Tippe auf einen Eintrag.</p><p><button class="${z?'haupt':''}" data-a="ziele">Forschungsziele${z ? ` (${z} fertig)` : ''}</button> <button data-a="wirkbuch">Statuseffekte</button>${st.fluss.nr || st.fluss.strich ? ' <button data-a="verlorene">Die Verlorenen</button>' : ''}</p><div class="buch">${ids.map(id => { const k = meine().includes(id); return `<button class="${k?stern(id)>5?'gold':'':'neu'}" data-a="steck" data-id="${id}">${k ? froschBild(id) : bild(id)}${k || st.seen.includes(id) ? FROSCH[id].n : 'Unbekannt'}${k ? zeigSterne(id)+(zuchtOk() ? `<small class="zpunkte" aria-label="Zuchtstufe ${zuchtstufe(id)} von 5">Zucht ${zuchtstufe(id)}/5</small>` : '') : ''}</button>`; }).join('')}</div>`, bild1 === 'teich' ? teich : null);
 }
 // Forschungsketten: Erst wenn eine Stufe abgeholt ist, erscheint die nächste. lohn: Zahl der Kristalle oder ein Dekostück; da: erst sichtbar, wenn man davon weiß
 const tiefArt = id => HOEHLENART.includes(id) || TIEFENART.includes(id), moorArt = id => MOORART.includes(id) || id === 'bolot', NATUR = Object.keys(FROSCH).filter(id => !eigeneSterne(id) && !tiefArt(id) && !moorArt(id)), ARTEN = () => meine().filter(id => NATUR.includes(id)).length, REZEPTE = () => REZEPT.filter(kennt).length, METER = () => Math.floor(st.rekord/METERPX), HOECHST = () => Math.max(0, ...meine().map(stern));
@@ -680,7 +726,7 @@ function steck(id, team){
   const s = stern(id), Zs = zuchtstufe(id), Zb = ZUCHT[Zs], plusZ = n => n ? `<small>+${n} Zucht</small>` : '', w = werte(id, s, Zs, st.baum), [kn, kt] = kannText(kaempfer(id));
   fenster((ausTeam ? kopf(F.n).replace('data-a="zu" aria-label="Schließen"', 'data-a="teamzurueck" aria-label="Zurück zur Teamauswahl"') : kopf(F.n)) + `${meine().length > 1 ? `<div class="blattern"><button data-a="blaettern" data-id="${nachbar(id,-1)}" aria-label="Voriger Frosch">‹</button><span>${Object.keys(FROSCH).filter(f => meine().includes(f)).indexOf(id)+1} von ${meine().length}</span><button data-a="blaettern" data-id="${nachbar(id,1)}" aria-label="Nächster Frosch">›</button></div>` : ''}<div class="blatt ${s > 5 ? 'gold' : ''}">${froschBild(id)}${s > 1 ? `<div class="formen" role="group" aria-label="Bisherige Formen">${Array.from({length:s}, (_,i) => `<button data-a="form" data-id="${id}${i+1}" aria-pressed="${i+1 === s}" aria-label="${i > 4 ? 'Meisterklasse' : 'Form mit '+mal(i+1,'Stern','Sternen')}">${froschBild(id,i+1)}</button>`).join('')}</div>` : ''}${id in st.glitzer ? `<p><button data-a="glanz" data-id="${id}" aria-pressed="${glanz1(id)}">${glanz1(id) ? 'Normale Farbe zeigen' : 'Glitzernd zeigen'}</button></p>` : ''}${wach(id) ? '' : `<p>Erholt sich noch ${minuten(id)} Min. am Altar.</p>${st.trank ? `<button class="haupt" data-a="wecken">${st.frogs.filter(f => !wach(f)).length > 1 ? 'Heiltrank geben und alle wecken' : 'Heiltrank geben und wecken'} (${st.trank} da)</button>` : '<p>Du hast gerade keinen Heiltrank.</p>' + (ausTeam ? '' : '<button class="haupt" data-a="kessel">Zum Hexenkessel</button>')}`}<div class="werte"><div><b>${w.l}</b>Leben${plusZ(Zb.l)}</div><div><b>${w.k}</b>Kraft${plusZ(Zb.k)}</div><div><b>${w.t}</b>Tempo${plusZ(Zb.t)}</div></div>
   <p>${zeigSterne(id)}<br>${s > 5 ? 'Diese Art ist vollständig erforscht.' : `${st.anz[id]} von ${schwellen(id)[s]} Fröschen bis ${s > 4 ? 'zur Meisterklasse' : `zum ${s+1}. Stern`}`}</p><div class="lade"><i style="width:${s > 5 ? 100 : st.anz[id]/schwellen(id)[s]*100}%"></i></div>
-  ${zuechtbar(id) && (Zs || zuchtOk()) ? `<p class="zstufe">Zuchtstufe ${Zs} von 5${Zs < 5 ? `, als Nächstes ${ZUCHTTEXT[Zs+1]}` : ''}</p><div class="fuenf" aria-hidden="true">${[1,2,3,4,5].map(n => `<i class="${n <= Zs ? 'an' : ''}"></i>`).join('')}</div>` : ''}
+  ${Zs || zuchtOk() ? `<p class="zstufe">Zuchtstufe ${Zs} von 5${Zs < 5 ? `, als Nächstes ${ZUCHTTEXT[Zs+1]}` : ''}</p><div class="fuenf" aria-hidden="true">${[1,2,3,4,5].map(n => `<i class="${n <= Zs ? 'an' : ''}"></i>`).join('')}</div>` : ''}
   <dl><dt>${kn}</dt><dd>${kt}</dd><dt>Mutation</dt><dd>${F.mut}</dd><dt>Eigenart</dt><dd>${F.art}${s > 4 ? `. ${s > 5 ? F.eig6 : F.eig}` : ', hilft ab 5 Sternen'}</dd><dt>Lebensraum</dt><dd>${LEBT[F.h]}, ${F.sel}</dd><dt>Notiz</dt><dd>${F.txt}${s > 1 ? ' '+F.txt2 : ''}</dd>${s > 3 ? `<dt>Spur</dt><dd>${F.spur}</dd>` : ''}</dl>${s > 2 && s < 6 ? `<img class="skizze" src="${fetzen(id)}" alt="Zerrissene Kohleskizze einer unbekannten Form">` : ''}<p>${obdachlos(id) ? `Er wartet gerade auf ${FELDER} freie ${HAB[F.h]}.` : ausTeam ? '<button class="haupt" data-a="teamzurueck">Zurück zur Teamauswahl</button>' : `<button data-a="ritualfrosch" data-id="${id}">Zum Altarritual</button>`}</p></div>`, ausTeam ? teamZurueck : bild1 === 'teich' ? teich : null);
 }
 /* Höchstens drei Tränke passen in die Tasche. Sie bleiben im Vorrat, bis sie im Kampf gebraucht werden. */
@@ -759,7 +805,7 @@ function inventar(text=''){
   const fach = (t, a) => a.length ? `<h3>${t}</h3><div class="vorrat">${a.map(([b,n,name,txt,,k]) => `<div>${bild(b)}<b>${n}</b> ${name}<small>${txt}</small>${k ? benutzen(k) : ''}</div>`).join('')}</div>` : '', lager = art => Object.keys(WARE).filter(k => WARE[k].art === art && st.lager[k] > 0).map(k => [k, st.lager[k], WARE[k].n, WARE[k].txt]);
   const tr = Object.keys(TRANK).filter(k => hat(k) > 0).map(k => ['t_'+k, hat(k), TRANK[k].n, TRANK[k].txt, TRANK[k].futter, k]);
   const h = (funde() || st.hoehle.seiten > st.hoehle.gelesen || st.hoehle.samen === 1 ? fach('Funde', [...Object.keys(st.fund).filter(k => st.fund[k]).map(k => [k, st.fund[k], k === 'knochen' ? 'Knochen' : FUND[k].n, st.filin ? 'Zeig das nachts Professor Filin.' : 'Jemand müsste das bestimmen.']), ...(st.hoehle.seiten > st.hoehle.gelesen ? [['buch15', st.hoehle.seiten-st.hoehle.gelesen, st.hoehle.seiten-st.hoehle.gelesen > 1 ? 'Buchseiten' : 'Buchseite', 'Kaum zu lesen. Vielleicht kann sie jemand entziffern.']] : []), ...(st.hoehle.samen === 1 ? [['same', 1, 'Seltsamer Samen', 'Am Ufer deines Teichs ist ein Fleck lockere Erde.']] : [])]) : '') + fach('Zutaten', Object.keys(ZUTAT).filter(k => st.ing[k]).map(k => [zbild(k), st.ing[k], ZUTAT[k].n, ZUTAT[k].wo])) + fach('Tränke', tr.filter(x => !x[4])) + fach('Vogelfutter', tr.filter(x => x[4])) + fach('Köder', lager('koeder')) + fach('Böden', lager('boden')) + fach('Deko', lager('deko')) + (st.bretter ? fach('Werkstatt', [['holz', st.bretter, st.bretter === 1 ? 'Brett' : 'Bretter', 'Zum Bauen im Hexenhaus.']]) : '');
-  fenster(kopf('Dein Beutel') + (text ? `<p role="status"><b>${text}</b></p>` : '') + `<p>${st.staub.toLocaleString('de')} Magiestaub und ${kristalle(st.kristall)}</p>${h || '<p>Sonst ist er noch leer.</p>'}`, bild1 === 'teich' ? teich : null);
+  fenster(kopf('Dein Beutel') + (text ? `<p role="status"><b>${text}</b></p>` : '') + `<p>${st.staub.toLocaleString('de')} Magiestaub und ${kristalle(st.kristall)}</p>${figurZeit() ? `<p><b>Wirkt gerade.</b> ${figurZeit()}</p>` : ''}${st.klotz ? fach('Aus dem Wald', [['klotz', st.klotz, st.klotz > 1 ? 'Schnitzklötze' : 'Schnitzklotz', 'Daraus schnitzt du in der Werkstatt eine Figur.']]) : ''}${h || '<p>Sonst ist er noch leer.</p>'}`, bild1 === 'teich' ? teich : null);
 }
 /* Vogelhaus: eine Portion Futter pro Spieltag, sie wirkt am nächsten Morgen */
 const FUTTER = Object.keys(TRANK).filter(k => TRANK[k].futter);
@@ -827,14 +873,14 @@ function altarBlatt(text=''){
 let bk = 'brut', mitKristall = false; // das gerade geöffnete Becken; ob Kristalle ins Wasser kommen
 const brutZeit = () => ast(st.baum,'bluete',4) ? STD/3 : STD/2, brutTeil = (B=st[bk]) => Math.min(1, (Date.now()-B.t)/brutZeit()), brutFertig = (B=st[bk]) => !!B && brutTeil(B) >= 1, brutBild = (B=st[bk]) => 'laich'+(brutFertig(B) ? 2 : brutTeil(B) < .45 ? 0 : 1);
 const irgendeinsFertig = () => BK.some(k => brutFertig(st[k])), brutSchluessel = () => BK.map(k => st[k] ? brutBild(st[k]) : '').join();
-const zuchtOk = () => st.moor.buch && st.altar > 1, zuechtbar = id => FROSCH[id]?.nur !== 'portal', darfBrueten = (a, b) => zuechtbar(a) && zuechtbar(b) && st.frogs.includes(a) && st.frogs.includes(b) && (a !== b || stern(a) > 1);
+const zuchtOk = () => st.moor.buch && st.altar > 1, darfBrueten = (a, b) => st.frogs.includes(a) && st.frogs.includes(b) && (a !== b || stern(a) > 1);
 const zuchtReicht = K => st.staub >= K.s && Object.entries(K.z).every(([z,n]) => st.ing[z] >= n);
 let elter = null;
 function zucht(text){
   if(!zuchtOk()) return fenster(kopf('Zucht') + `<div class="blatt">${bild('zuchtbuch')}<p>${st.moor.buch ? 'Der Altar ist noch zu schwach für ein Gelege. Baue ihn auf Stufe 2 aus.' : 'Wie das geht, weiß die Hexe noch nicht. Vielleicht gibt es irgendwo ein Buch darüber.'}</p><button data-a="altarblatt">Zurück zum Altar</button></div>`, teich);
   if(st[bk]){ const {a,b,t,k} = st[bk], F = brutFertig();
     return fenster(kopf('Das Gelege') + `<div class="blatt">${bild(brutBild())}<p>${a === b ? FROSCH[a].n : `${FROSCH[a].n} und ${FROSCH[b].n}`}</p>${k ? `<p class="fund">${bild('kristall')} Zwischen den Eiern funkeln ${k} Magiekristalle.</p>` : ''}${F ? '<p>Im Wasser zappelt es!</p><button class="haupt" data-a="schluepfen">Nachsehen</button>' : `<p>${brutTeil() < .45 ? 'Der Laich liegt still im warmen Wasser.' : 'Kleine Kaulquappen flitzen umher.'} Noch ${Math.max(1, Math.ceil((t+brutZeit()-Date.now())/6e4))} Min.</p><div class="lade"><i style="width:${brutTeil()*100}%"></i></div>${st.spindel ? spindelZeile() : ''}`}${text ? `<p role="status">${text}</p>` : ''}</div>${st.becken > 1 ? '<button data-a="zucht">Zu den Zuchtbecken</button>' : ''}`, teich); }
-  elter = null; const da = st.frogs.filter(zuechtbar);
+  elter = null; const da = st.frogs;
   fenster(kopf('Zucht') + `<p>Wer soll Nachwuchs bekommen? Deine Frösche bleiben dabei gesund und munter.</p><div class="buch">${da.map(id => `<button data-a="elter" data-id="${id}">${froschBild(id)}${FROSCH[id].n}<small>Stufe ${zuchtstufe(id)} von 5</small></button>`).join('')}</div><p><button data-a="zucht">Zu den Zuchtbecken</button></p>`, teich);
 }
 // Übersicht über alle Becken; jedes trägt ein eigenes Gelege
@@ -846,7 +892,7 @@ function beckenBlatt(text=''){
 function beckenbau(){ const N = BECKEN[st.becken]; if(!zuchtOk() || !N || !kannZahlen(N)) return; zahle(N); st.becken++; sichern(); laut('wasser'); klang(); beckenBlatt(`Das <b>${BECKENNAME[st.becken-1]}</b> ist gefüllt und schön warm.`); }
 function elternwahl(id){
   if(!zuchtOk() || st[bk] || !st.frogs.includes(id)) return; elter = id; mitKristall = false;
-  fenster(kopf(FROSCH[id].n) + `<div class="blatt">${froschBild(id)}</div><p>Mit wem?</p><div class="buch">${[id, ...st.frogs.filter(f => f !== id && zuechtbar(f))].map(f => `<button class="${f === id && stern(id) > 1 ? 'haupt' : ''}" data-a="paar" data-id="${f}" ${darfBrueten(id,f) ? '' : 'disabled'}>${froschBild(f)}${f === id ? 'Gleiche Art' : FROSCH[f].n}<small>${f === id ? stern(id) > 1 ? zuchtstufe(id) < 5 ? `Stufe ${zuchtstufe(id)+1}: ${ZUCHTTEXT[zuchtstufe(id)+1]}` : 'Alle Stufen erreicht' : 'braucht 2 Sterne' : `Zuchtstufe ${zuchtstufe(f)} von 5`}</small></button>`).join('')}</div><p><button data-a="zucht" data-id="${bk}">Zurück</button></p>`, teich);
+  fenster(kopf(FROSCH[id].n) + `<div class="blatt">${froschBild(id)}</div><p>Mit wem?</p><div class="buch">${[id, ...st.frogs.filter(f => f !== id)].map(f => `<button class="${f === id && stern(id) > 1 ? 'haupt' : ''}" data-a="paar" data-id="${f}" ${darfBrueten(id,f) ? '' : 'disabled'}>${froschBild(f)}${f === id ? 'Gleiche Art' : FROSCH[f].n}<small>${f === id ? stern(id) > 1 ? zuchtstufe(id) < 5 ? `Stufe ${zuchtstufe(id)+1}: ${ZUCHTTEXT[zuchtstufe(id)+1]}` : 'Alle Stufen erreicht' : 'braucht 2 Sterne' : `Zuchtstufe ${zuchtstufe(f)} von 5`}</small></button>`).join('')}</div><p><button data-a="zucht" data-id="${bk}">Zurück</button></p>`, teich);
 }
 function paarwahl(b){
   const a = elter; if(!a || !darfBrueten(a,b) || st[bk]) return; const K = zuchtKosten(a,b,zuchtstufe(a)), n = zuchtstufe(a), gleich = a === b;
@@ -907,7 +953,7 @@ function koeder(k){ if(!(st.lager[k] > 0) || st.koeder[platzNr]) return;
   st.lager[k]--; const flink = st.wirkt.locke; delete st.wirkt.locke; st.koeder[platzNr] = {k, t:Date.now()-(st.tut === 4 || flink ? KOEDERZEIT : koederFlink()*6e4), ...(flink && {doppelt:1})}; sichern(); if(flink) return altarBlatt('Das Lockelixier duftet bis tief in den Wald. Schon zappelt etwas!'); if(st.tut === 4) return altarBlatt('Kaum steht der Köder, zappelt es schon!'); altarBlatt(`${WARE[k].n} steht bereit. In ${30-koederFlink()} Minuten lohnt es sich nachzusehen, auch wenn du das Spiel schließt.`); }
 function nachsehen(i){
   const k = st.koeder[i]; if(!fertigK(k)) return;
-  const a = st.tut === 4 ? {id:'unke', pech:0} : anbiss(k.k, st.grid, st.frogs, st.pech, (k.doppelt ? 2 : 1)*glueckBlut()); st.pech = a.pech;
+  const a = st.tut === 4 ? {id:'unke', pech:0} : anbiss(k.k, st.grid, st.frogs, st.pech, (k.doppelt ? 2 : 1)*glueckFrosch()); st.pech = a.pech;
   if(!a.id){ if(k.doppelt) st.wirkt.locke = true; st.koeder[i] = null; st.lager[k.k] = (st.lager[k.k]||0)+1; sichern(); return altarBlatt('Niemand hat angebissen, weil der passende Lebensraum fehlt. Den Köder hast du zurück.'); } st.koeder[i] = null; const t = fange(a.id); if(st.tut === 4) st.tut = 5; sichern(); begegnung(a.id, t, teich);
 }
 function ritual(){
@@ -945,7 +991,7 @@ function zauf(z){ const p = ZEICHENPREIS[st.zst[z]+1]; if(!st.zst[z] || !p || !k
 
 /* ---------- Kleiderschrank der Hexe ---------- */
 let fach = 'kopf';
-function zieheAn(){ hexenKleid = st.kleid; delete uri.hexe; }
+function zieheAn(){ hexenKleid = st.kleid; delete uri.hexe; sattelAn(); }
 const kannNaehen = k => Object.entries(KLEID[k].z).every(([z,n]) => st.ing[z] >= n);
 // Welche Zauber gerade wirken: die an den getragenen Stücken, jeder zählt nur einmal
 const traegt = z => Object.values(st.kleid).some(k => st.zauber[k] === z), gelernteZ = () => st.schrank.filter(k => KLEID[k].zt);
@@ -1243,12 +1289,12 @@ function wuensche(){
 }
 function neuerWunsch(schon){
   const alle = [{t:'ing',k:'kraut',n:8,s:30}, {t:'ing',k:'pilz',n:6,s:30}, ...st.frogs.filter(id => stern(id) < 3 && !eigeneSterne(id)).map(k => ({t:'stern', k, n:stern(k)+1, s:stern(k) > 1 ? 120 : 50})),
-    ...VERSCHENKT.filter(k => !st.put.some(d => d.id === k)).map(k => ({t:'deko', k, s:WARE[k].p+15}))].filter(w => !schon(w));
+    ...VERSCHENKT.filter(k => !hatDeko(k)).map(k => ({t:'deko', k, s:WARE[k].p+15}))].filter(w => !schon(w));
   const w = alle.length ? zufall(alle) : {t:'ing', k:'kraut', n:12, s:45};
   if(w.t !== 'deko' && Math.random() < .25){ w.d = zufall(VERSCHENKT); delete w.s; }
   return w;
 }
-const wunschOk = w => w.t === 'ing' ? st.ing[w.k] >= w.n : w.t === 'stern' ? stern(w.k) >= w.n : st.put.some(d => d.id === w.k);
+const wunschOk = w => w.t === 'ing' ? st.ing[w.k] >= w.n : w.t === 'stern' ? stern(w.k) >= w.n : hatDeko(w.k);
 const wunschText = w => w.t === 'ing' ? `Bring mir ${w.n} ${INGN[w.k]}.` : w.t === 'stern' ? `Zeig mir im Bestiarium: ${FROSCH[w.k].n} mit ${w.n} Sternen.` : `Stell an deinem Teich auf: ${WARE[w.k].n}.`;
 function wunschliste(text=''){
   if(schlaeft()) return laden();
@@ -1305,10 +1351,10 @@ function neuesLand(){
 }
 
 /* ---------- Wegekarte ---------- */
-const PUNKT = {muhmen:['k_muhmen','Hütte'], irrlicht:['k_irrlicht','Irrlicht'], kampf:['k_kampf','Kampf'], wiese:['k_wiese','Wiese'], haendler:['elster','Elster'], truhe:['k_truhe','Truhe'], frosch:['k_frosch','Frosch'], boss:['k_boss','Alter Fuchs'], rast:['k_rast','Rast'], schatz:['schatz','Schatz']};
+const PUNKT = {retten:['k_retten','Retten'], muhmen:['k_muhmen','Hütte'], irrlicht:['k_irrlicht','Irrlicht'], kampf:['k_kampf','Kampf'], wiese:['k_wiese','Wiese'], haendler:['elster','Elster'], truhe:['k_truhe','Truhe'], frosch:['k_frosch','Frosch'], boss:['k_boss','Alter Fuchs'], rast:['k_rast','Rast'], schatz:['schatz','Schatz']};
 // Finstere Rieseneiche: st.finster ist 1, sobald man sie entdeckt hat, und 2 nach dem ersten Sieg über den Schattenwolf
 const imFinstern = () => !!st.run?.finster, inTiefmoor = () => !!st.run?.tiefm, inKrone = () => st.run?.ort === 'krone', beuteMal = () => imFinstern() || inTiefmoor() || st.run?.doppelt ? 2 : 1;
-const imBau = () => st.run?.ort === 'bau', inWild = () => ['wild','tief'].includes(st.run?.ort), inMoor = () => st.run?.ort === 'moor', tobt = () => [1,2,4].includes(st.moor.phase), wahn = () => tobt() ? 4 : wahnStufe(st.moor.macht), stuetz = () => STUETZ[st.run?.stuetz]; // solange Ritual oder Portal toben, bleibt der Wahnsinn ganz oben
+const imBau = () => st.run?.ort === 'bau', inWild = () => ['wild','tief'].includes(st.run?.ort), inMoor = () => st.run?.ort === 'moor', tobt = () => [1,2,4].includes(st.moor.phase), wahn = () => tobt() || st.run?.irre ? 4 : wahnStufe(st.moor.macht), stuetz = () => STUETZ[st.run?.stuetz]; // solange Ritual oder Portal toben, bleibt der Wahnsinn ganz oben
 const rastHeilt = () => ast(st.baum,'quelle',2) ? 15 : 10;
 const hpVon = id => Math.min(hpMax(id), st.run.hp[id] ?? hpMax(id));
 // Im Moor zeigt der Nebel nur den nächsten Schritt; eine Laterne reicht eine Etappe weiter
@@ -1317,16 +1363,16 @@ const sicht = e => { const r = st.run, w = r.e+Math.max(0, weitsicht()-!!r.tiefm
 const FLUESTERN = [[], ['Hast du das auch gehört?','Im Schilf blinzelt etwas.'], ['Die Birken schauen dich an. Taten sie das schon immer?','Jemand flüstert deinen Namen. Er spricht ihn falsch aus.'], ['Geh nicht heim. Du bist doch schon da.','Der Nebel hat Zähne. Nein. Doch.','Es hat dich die ganze Zeit angesehen.'], ['ES IST SO GROSS GEWORDEN. DANK DIR.','Zähl die Frösche. Zähl sie noch einmal.','Der Himmel hat geblinzelt.']];
 function karte(){
   if(st.run.wahl) return tuerWahl();
-  const krone = inKrone(), tm = inTiefmoor(), r = st.run, W = $('weg'), n = r.karte.length, bau = imBau(), moor = inMoor(), fin = imFinstern(), w = moor && !tm ? wahn() : 0, dunkel = tm || nacht(); Musik.wahn(tm ? 1 : w); zeige('karte');
-  $('karte').className = moor ? 'moor w'+w+(tm ? ' hoch' : '') : krone ? 'krone' : bau ? 'bau' : fin ? 'finster' : ''; $('karte').style.setProperty('--moor', moor ? `url("${r.portal ? jenseits() : moorbild(tm ? 1 : w,dunkel)}")` : krone ? `url("${szene(9)}")` : 'none');
-  $('kartentitel').textContent = moor ? moorName() : krone ? 'Baumkrone' : bau ? 'Dachsbau' : fin ? 'Finstere Rieseneiche' : 'Hohle Rieseneiche';
-  $('kartentext').textContent = krone ? r.e === n-2 ? st.fall.siege ? 'Ganz oben glitzert es. Niemand passt darauf auf.' : 'Über dir schlägt etwas mit den Flügeln. Der Mond verschwindet dahinter.' : 'So hoch oben schwankt der ganze Baum. Unter dir liegen die Wolken.' : tm ? r.e === n-2 ? 'Etwas klappert. Es klingt wie zwei Bretter. Oder wie ein sehr langer Schnabel.' : r.klar ? 'Du siehst durch den Nebel, als wäre er Glas.' : weitsicht() > 1 ? 'Laterne und Mantel zusammen schieben den Nebel ein kleines Stück zur Seite.' : 'Hier ist der Nebel so dicht, dass er an dir hängen bleibt. Eine Laterne allein reicht nicht.' : moor ? r.e === n-2 && (r.portal || stuetz()) ? r.portal ? 'Hoch über dir knackt ein Geweih. Etwas dreht den Kopf.' : stuetz().ruf : w && Math.random() < .25+w*.15 ? zufall(FLUESTERN[w]) : r.e === n-2 ? 'Auf einem Bein steht jemand im Wasser. Ganz still.' : r.klar ? 'Du siehst durch den Nebel, als wäre er Glas.' : traegt('nebelmantel') ? 'Dein Mantel ist selbst aus Nebel. Er lässt dich hindurchsehen.' : r.licht ? 'Deine Laterne frisst sich ein Stück durch den Nebel.' : 'Der Nebel verschluckt alles. Mit einer Laterne aus deinem Lager sähst du weiter.'
+  const krone = inKrone(), flu = inFluss(), tm = inTiefmoor(), r = st.run, W = $('weg'), n = r.karte.length, bau = imBau(), moor = inMoor(), fin = imFinstern(), w = moor && !tm ? wahn() : 0, dunkel = tm || nacht(); Musik.wahn(tm ? 1 : w); zeige('karte');
+  $('karte').className = moor ? 'moor w'+w+(tm ? ' hoch' : '') : krone ? 'krone' : flu ? 'fluss' : bau ? 'bau' : fin ? 'finster' : ''; $('karte').style.setProperty('--moor', moor ? `url("${r.portal ? jenseits() : moorbild(tm ? 1 : w,dunkel)}")` : krone || flu ? `url("${szene(krone ? 9 : 11)}")` : 'none'); $('klettern').hidden = !kannKlettern(r) || moor && !r.klar;
+  $('kartentitel').textContent = moor ? moorName() : krone ? 'Baumkrone' : flu ? 'Verborgener Fluss' : bau ? 'Dachsbau' : fin ? 'Finstere Rieseneiche' : 'Hohle Rieseneiche';
+  $('kartentext').textContent = klettert(r) ? 'Du sitzt auf seinem Rücken. Er klettert, wohin du zeigst.' : flu ? r.e === n-2 ? 'Vor dir steht das Schilf ganz still. Zu still.' : r.e < 0 ? 'Das Wasser leuchtet. Folge ihm nach unten.' : zufall(['Etwas Kleines schwimmt voraus und wartet auf dich.','Am Ufer sind Spuren. Links ein Schuh, rechts ein Fuß mit Schwimmhaut.','Je weiter du gehst, desto leiser wird der Fluss.']) : krone ? r.e === n-2 ? st.fall.siege ? 'Ganz oben glitzert es. Niemand passt darauf auf.' : 'Über dir schlägt etwas mit den Flügeln. Der Mond verschwindet dahinter.' : 'So hoch oben schwankt der ganze Baum. Unter dir liegen die Wolken.' : tm ? r.e === n-2 ? 'Etwas klappert. Es klingt wie zwei Bretter. Oder wie ein sehr langer Schnabel.' : r.klar ? 'Du siehst durch den Nebel, als wäre er Glas.' : weitsicht() > 1 ? 'Laterne und Mantel zusammen schieben den Nebel ein kleines Stück zur Seite.' : 'Hier ist der Nebel so dicht, dass er an dir hängen bleibt. Eine Laterne allein reicht nicht.' : moor ? r.e === n-2 && (r.portal || stuetz()) ? r.portal ? 'Hoch über dir knackt ein Geweih. Etwas dreht den Kopf.' : stuetz().ruf : w && Math.random() < .25+w*.15 ? zufall(FLUESTERN[w]) : r.e === n-2 ? 'Auf einem Bein steht jemand im Wasser. Ganz still.' : r.klar ? 'Du siehst durch den Nebel, als wäre er Glas.' : traegt('nebelmantel') ? 'Dein Mantel ist selbst aus Nebel. Er lässt dich hindurchsehen.' : r.licht ? 'Deine Laterne frisst sich ein Stück durch den Nebel.' : 'Der Nebel verschluckt alles. Mit einer Laterne aus deinem Lager sähst du weiter.'
     : r.e < 0 ? bau ? 'Es ist dunkel, aber deine Laterne wärmt. Wähle deinen Weg.' : fin ? 'Die Rinde ist eiskalt. Irgendwo tief unten atmet etwas.' : 'Wähle deinen Weg nach oben. Die Zeichen zeigen, was dich erwartet.' : r.e === n-2 ? bau ? 'Zwei rote Augen glühen in der Dunkelheit.' : fin ? 'Vor dir faucht und knurrt es. Der Alte Fuchs ist nicht mehr er selbst.' : 'Vor dir raschelt es. Der Alte Fuchs wartet.' : `Etappe ${r.e+2} von ${n}. Wohin als Nächstes?`;
-  const x = (e,i) => r.karte[e].length === 1 ? 50 : r.karte[e].length === 2 ? 27+i*46 : 14+i*36, y = e => krone ? 90-e*18 : fin || tm ? 95-e*88/(n-1) : n > 4 ? 91-e*15.8 : 88-e*25;
+  const x = (e,i) => r.karte[e].length === 1 ? 50 : r.karte[e].length === 2 ? 27+i*46 : 14+i*36, y = e => flu ? 11+e*19 : krone ? 90-e*18 : fin || tm ? 95-e*88/(n-1) : n > 4 ? 91-e*15.8 : 88-e*25;
   let s = '', b = '';
   r.karte.forEach((eb,e) => { const S = sicht(e); if(S === 'weg') return; eb.forEach((typ,i) => {
     if(r.karte[e+1] && sicht(e+1) !== 'weg') r.karte[e+1].forEach((_,j) => { if(verbunden(r.karte,e,i,j)) s += `<line x1="${x(e,i)}%" y1="${y(e)}%" x2="${x(e+1,j)}%" y2="${y(e+1)}%" stroke="${r.weg[e]===i && r.weg[e+1]===j ? '#ffd36a' : moor ? '#e6ece0' : '#a991cf'}" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>`; });
-    const offen = e === r.e+1 && (e === 0 || verbunden(r.karte,r.e,r.weg[r.e],i)), war = r.weg[e] === i, [p, name] = S === 'frage' || moor && e <= r.e && !war ? ['k_nebel','Nebel'] : typ === 'boss' ? krone ? ['k_schwest','? ? ?'] : tm ? ['k_storch','Der Storch'] : moor ? r.portal ? ['k_portal','Der Tausendblick'] : stuetz() ? [stuetz().boss, GEGNER[stuetz().boss].n] : ['k_reiher','Graureiher'] : bau ? ['k_dachs','Der Dachs'] : fin ? ['wutfuchs','Rasender Fuchs'] : PUNKT.boss : typ === 'haendler' && schlaeft() ? ['elsterschlaf','schläft'] : PUNKT[typ];
+    const offen = e === r.e+1 && (e === 0 || klettert(r) || verbunden(r.karte,r.e,r.weg[r.e],i)), war = r.weg[e] === i, [p, name] = S === 'frage' || moor && e <= r.e && !war ? ['k_nebel','Nebel'] : flu && typ === 'kampf' ? ['k_fisch','Fische'] : typ === 'boss' ? krone ? ['k_schwest','? ? ?'] : flu ? ['k_hecht','Alter Hecht'] : tm ? ['k_storch','Der Storch'] : moor ? r.portal ? ['k_portal','Der Tausendblick'] : stuetz() ? [stuetz().boss, GEGNER[stuetz().boss].n] : ['k_reiher','Graureiher'] : bau ? ['k_dachs','Der Dachs'] : fin ? ['wutfuchs','Rasender Fuchs'] : PUNKT.boss : typ === 'haendler' && schlaeft() ? ['elsterschlaf','schläft'] : PUNKT[typ];
     b += `<button data-a="punkt" data-id="${i}" class="${typ==='boss' && S === 'klar'?'boss':''} ${war?'war':offen?'offen':'fern'}" ${offen?'':'disabled'} style="left:${x(e,i)}%;top:${y(e)}%">${bild(p)}${name}</button>`;
   }); });
   const blinzler = w ? Array.from({length:[0,2,4,7,11][w]}, (_,i) => `<img class="blinz" src="${bildUri('wauge')}" alt="" style="left:${(i*37+8)%92}%;top:${(i*53+11)%88}%;width:${20+i*7%18+w*3}px;animation-delay:${-i*1.3}s">`).join('') : '';
@@ -1379,7 +1425,7 @@ function lochGefunden(){
 function hinunter(){ const r = st.run; if(!H().loch) return; danach = null; if(dlg.open) dlg.close(); if(!inWild()) return; r.ort = 'tief'; wildSchau = 0; sichern(); laut('sturz'); hoehle(); }
 function hinauf(){ if(!inTief()) return; st.run.ort = 'wild'; wildSchau = null; sichern(); wildnis(); }
 function wildwahl(){
-  fenster(kopf('Wohin?') + `<div class="liste" style="clear:both"><button class="ware" data-a="wildziel" data-id="wild">${bild('wegweiser')}<span>Wildnis<small>Baumstümpfe, Steine, Dornen und verwunschene Quellen.</small></span></button><button class="ware dunkelwahl" data-a="wildziel" data-id="tief">${bild('loch')}<span>Kristallhöhle<small>Geoden, alte Gleise und brüchige Wände. Und ein Tor.</small></span></button></div>`, teich);
+  fenster(kopf('Wohin?') + `<div class="liste" style="clear:both"><button class="ware" data-a="wildziel" data-id="wild">${bild('wegweiser')}<span>Wildnis<small>Baumstümpfe, Steine, Dornen und verwunschene Quellen.</small></span></button><button class="ware dunkelwahl" data-a="wildziel" data-id="tief">${bild('loch')}<span>Kristallhöhle<small>Geoden, alte Gleise und brüchige Wände. Und ein Tor.</small></span></button>${st.fluss.da > 1 ? `<button class="ware dunkelwahl" data-a="zumfluss">${bild('flussort')}<span>Verborgener Fluss<small>Jemand schwimmt dort gegen den Strom.</small></span></button>` : ''}${st.fluss.akt === 3 ? `<button class="ware dunkelwahl" data-a="halle">${bild('flusstuer_auf')}<span>Die offene Tür<small>Er ist noch da drin.</small></span></button>` : ''}</div>`, teich);
 }
 function wildziel(z){ if(!st.siege || st.run || z === 'tief' && !H().loch) return; teamwahl(z === 'tief' ? 'In die Kristallhöhle' : 'In die Wildnis', () => { st.run = {ort:z, hp:{}, ladung:0, pack:gepackt()}; wildSchau = z === 'tief' ? 0 : null; sichern(); danach = null; dlg.close(); gelaende(); }); }
 const TIEF_B = {stalag:1.15, kristallg:1.1, leuchtg:1}, SCHEIN = {kristallg:'#8fd0ff', leuchtg:'#8dffc0', geode:'#b98aff'};
@@ -1397,6 +1443,7 @@ function hoehle(){
     + X.wuchs.map(([a,c]) => `<img class="wuchs" src="${bildUri(a)}" alt="" draggable="false" style="${ort(c, TIEF_B[a], a === 'stalag' ? -.6 : a === 'leuchtg' ? .1 : -.25)}z-index:${zeile(c)+1}">`).join('')
     + X.hind.map(q => `<button class="hind" data-a="hind" data-id="${q.c}" aria-label="${HINDERNIS[q.a].n}" style="${ort(q.c,1.12,-.14)}z-index:${zeile(q.c)+2}">${bild('h_'+q.a)}</button>`).join('')
     + `<button class="hind" data-a="hinauf" aria-label="Leiter zurück in die Wildnis" style="${frei(ex+.1,ey-.4,1.4)}z-index:6">${bild('leiter')}</button><button class="hind tor ${h.licht > 2 ? 'auf' : ''}" data-a="tor" aria-label="Das Tor, ${h.licht} von 3 Kristallen leuchten" style="${frei(tx-.2,ty-.9,2.2)}z-index:5">${bild('tor'+(h.licht || ''))}</button>`
+    + (st.fluss.da > 1 ? `<button class="hind" id="flussort" data-a="flussort" aria-label="Der verborgene Fluss" style="${frei(FLUSSPLATZ[0],FLUSSPLATZ[1]-.35,1.9)}z-index:2">${bild('flussort')}</button>` : '')
     + (h.samen ? '' : `<button class="hind" id="fremder" data-a="treffen" aria-label="Der vermummte Fremde" style="${frei(tx-1.9,ty+.1,1.3)}z-index:7">${bild('fremder')}</button>`);
   R.scrollLeft = wildSchau ?? 0; waldzug();
   if(!h.da && !dlg.open){ h.da = 1; sichern(); fenster(`<div class="blatt"><h2>Die Kristallhöhle</h2>${bild('buch15')}<p>Unten ist es weder dunkel noch kalt. Überall wachsen Kristalle aus dem Fels, und jeder leuchtet ein wenig anders.</p><p>Gleich neben der Leiter liegt ein <b>verstaubtes Buch</b>. Auf dem Einband kleben drei verschiedene Fingerabdrücke. Drinnen ist kein einziges Blatt mehr.</p><p>Jemand hat die Seiten herausgerissen. Vielleicht stecken sie noch irgendwo in dieser Höhle.</p>${weiterKnopf('Einstecken')}</div>`, teich); }
@@ -1433,7 +1480,7 @@ function tiefBeute(){
 const reihung = a => a.length > 1 ? a.slice(0,-1).join(', ')+' und '+a.at(-1) : a[0];
 function tiefSieg(s, gluecks){
   const h = H(), wurm = K.u.some(x => x.id === 'kwurm'), selten = wurm ? 'schubin' : 'herrin', erster = !h[wurm ? 'wurm' : 'spiegel']; h.siege++; h[wurm ? 'wurm' : 'spiegel']++; h.licht = 0; st.kristall++; st.staub += 30;
-  const f = reihung([finde('splitter',6+splitterPlus()), finde('leuchtmoos',3), finde('perle',2)]), seite = seitenFund(1), da = Math.random() < (.15+h.rang*.05)*glueckBlut(); h.rang = da ? 0 : h.rang+1; const t = da ? fange(selten) : ''; st.run = null; besuchPruefen(true); sichern();
+  const f = reihung([finde('splitter',6+splitterPlus()), finde('leuchtmoos',3), finde('perle',2)]), seite = seitenFund(1), da = Math.random() < (.25+h.rang*.1)*glueckFrosch(); h.rang = da ? 0 : h.rang+1; const t = da ? fange(selten) : ''; st.run = null; besuchPruefen(true); sichern();
   fenster(`<div class="blatt"><h2>${wurm ? 'Der Kristallwurm verstummt' : 'Der letzte Spiegel zerspringt'}</h2>${bild(wurm ? 'kwurm_bloss' : 'skoen')}<p>${wurm ? 'Seine Kruste rieselt herab wie Hagel. Darunter ist er weich und rosa und sieht beinahe erleichtert aus. Er gräbt sich davon.' : 'Die Königin sieht sich zum ersten Mal ohne Spiegel um. Dann faltet sie die Flügel zusammen und verschwindet im Dunkel.'}</p><p>Zurück bleiben ein <b>Magiekristall</b>, ${s+30} Magiestaub, ${f}.</p>${seite}${gluecks}${erster && !da ? '<p>Tief im Saal hörst du noch Schritte. Wer hier wohnt, zeigt sich nicht jedem beim ersten Mal.</p>' : ''}${weiterKnopf(da ? 'Da ist noch jemand' : 'Zurück zum Teich')}</div>`, da ? () => begegnung(selten, `${wurm ? 'Aus dem Gang des Wurms klettert eine Gestalt voller Ruß. An ihrem Helm brennt ein Licht. ' : 'Aus dem grünen Stein tritt eine kleine Gestalt mit einer Krone. Sie mustert dich lange. '}${t}`, teich) : teich);
 }
 
@@ -1450,17 +1497,17 @@ const waldzug = () => { wildSchau = $('wrahmen').scrollLeft; $('wufer').style.tr
 $('wrahmen').addEventListener('scroll', () => { if(bild1 === 'wild') waldzug(); });
 // Nach einem Minispiel: zu Hause passiert nichts, in der Wildnis vielleicht doch
 function nachSpiel(){
-  teich(); if(!inWild()) return; if(inTief()) return dlg.open ? undefined : tiefSpiel(); if(H().loch === 1) return lochGefunden();
+  teich(); if(!inWild()) return; if(inTief()) return dlg.open ? undefined : st.fluss.da === 1 ? flussGefunden() : tiefSpiel(); if(H().loch === 1) return lochGefunden();
   const dunkel = nacht(), e = wildEreignis(dunkel) || (dunkel && traegt('gluehumhang') && Math.random() < .2 ? 'frosch' : null); if(!e) return;
   if(e === 'kampf') return kaempfe(gruppeWild(dunkel, st.moor.macht));
-  if(e === 'frosch'){ const id = dunkel && Math.random() < .08*glueckBlut() ? seltener() : wilder('eiche'), t = fange(id); sichern(); quak(id); return begegnung(id, `Im Gebüsch raschelt es, und ein Frosch schaut heraus. ${t}`, teich); }
+  if(e === 'frosch'){ const id = dunkel && Math.random() < .08*glueckFrosch() ? seltener() : wilder('eiche'), t = fange(id); sichern(); quak(id); return begegnung(id, `Im Gebüsch raschelt es, und ein Frosch schaut heraus. ${t}`, teich); }
   const s = Math.round((15+Math.random()*15)*(dunkel ? 1.5 : 1)); let fund;
   if(Math.random() < .5){ const n = 2+Math.floor(Math.random()*2); st.bretter += n; fund = `${n} Bretter`; }
   else { const k = zufall(Object.keys(WARE).filter(k => WARE[k].art === 'koeder' && !WARE[k].stufe && offenW(k))); st.lager[k] = (st.lager[k]||0)+1; fund = `1 × ${WARE[k].n}`; }
   st.staub += s; const kr = glueck(.05); sichern(); laut('gold');
   fenster(`<div class="blatt"><h2>Eine vergessene Truhe</h2>${bild('k_truhe')}<p>Unter Moos und Laub liegen ${s} Magiestaub und ${fund}.</p>${kr}<button class="haupt" data-a="zu">Einpacken</button></div>`, teich);
 }
-const weiterreisen = () => inWild() ? gelaende() : karte();
+const weiterreisen = () => { if(amHaus()){ st.run = null; return teich(); } return inWild() ? gelaende() : inHalle() ? halleWeiter() : karte(); }; // vom Kampf am Haus bleibt nach dem Schließen nur, dass er noch dort hängt
 function weiterGehen(){
   imDungeon = false; const r = st.run; if(inWild()){ sichern(); return gelaende(); }
   r.weg.push(r.ziel); r.e++; const dunst = r.tiefm && !r.nebel && [...FRIEDLICH,'irrlicht'].includes(r.karte[r.e][r.ziel]) && Math.random() < (st.fall.n === 3 && st.fall.an && !st.fall.da ? .8 : SPALT); if(dunst) r.nebel = 1; const spalt = r.finster && !r.tief && FRIEDLICH.includes(r.karte[r.e][r.ziel]) && Math.random() < SPALT; if(spalt) r.tief = 1; sichern(); karte();
@@ -1476,7 +1523,7 @@ function neblingSieg(s, gluecks){
   const weiter = () => b ? begegnung('bolot', `Wo der Nebling stand, blubbert ein Schlammloch. Zwei Augen tauchen daraus auf. ${b}`, karte) : karte();
   fenster(`<div class="blatt"><h2>Nur noch Nebel</h2>${bild('dunst')}<p>Die magere Gestalt sinkt in sich zusammen. Für einen Augenblick sieht sie aus wie jemand, der sehr lange allein war. Dann ist da nur noch Nebel.</p><p>Zurück bleiben <b>zwei Magiekristalle</b>, ${s} Magiestaub, ${f}.</p>${erster ? '<p>Mitten im Nebel steht eine <b>Kerze mit blauer Flamme</b>. Du findest sie unter „Gestalten“.</p>' : ''}${gluecks}${weiterKnopf()}</div>`, !knopf ? weiter : () => fenster(`<div class="blatt"><h2>Ein zweiter Knopf</h2>${bild('knopf2')}<p>Im Moos liegt ein <b>silberner Knopf</b>. Genau so einer wie der aus dem Dachsbau, nur zerkratzt.</p><p>Da wird es über dir dunkel. Etwas Großes, Zerrupftes gleitet über das Moor hinweg, lautlos, und verschwindet in der <b>Krone der Rieseneiche</b>.</p>${weiterKnopf('Das muss die Elster wissen')}</div>`, weiter));
 }
-const bolotGlueck = p => Math.random() < p*glueckBlut() ? fange('bolot') : '';
+const bolotGlueck = p => Math.random() < p*glueckFrosch() ? fange('bolot') : '';
 function storchSieg(s, gluecks){
   const M = st.moor, erster = !st.signs.includes('salz'); M.storch++; st.kristall++; st.lager.m = (st.lager.m||0)+2; const z = finde('salz',3), kr = erster || Math.random() >= .25 ? '' : (st.kristall++, `<p class="fund">${bild('kristall')} Im Nest liegt noch ein zweiter <b>Magiekristall</b>!</p>`); if(erster){ st.signs.push('salz'); st.zst.salz = 1; st.lager.salzstein = (st.lager.salzstein||0)+1; } const b = bolotGlueck(.12); st.run = null; besuchPruefen(true); sichern();
   fenster(`<div class="blatt"><h2>Der Storch klappert davon</h2>${bild('storch')}<p>Er ordnet seine Federn, als wäre nichts gewesen, und stakst beleidigt in den Nebel. Hinter ihm her flitzen zwei Feldmäuse.</p><p>In seinem Nest liegen ein <b>Magiekristall</b>, ${s} Magiestaub, 2 × Moor und ${z}.</p>${kr}${erster ? '<p>Darunter steckt ein Stein mit einem neuen Zeichen: dem <b>Salz</b>. Zieh im hohen Gras einen vollen Kreis und dann, ohne abzusetzen, eine gerade Linie quer hindurch. Dann wächst am Tag auch, was sonst nur nachts wächst, und umgekehrt. Den Salzstein findest du in deinem Lager.</p>' : ''}${gluecks}${weiterKnopf('Heim zum Teich')}</div>`, () => b ? begegnung('bolot', `Jemand ist dir den ganzen Weg gefolgt. Man hört es am Schmatzen. ${b}`, teich) : teich());
@@ -1574,9 +1621,10 @@ function eichenwahl(){
 }
 function eiche(f){ const fin = f === '1' && st.finster ? 1 : 0; if(st.run || st.tut < FERTIG) return; teamwahl('Aufbrechen', () => { st.run = {ort:'eiche', karte:fin ? karteFinster() : karteNeu(), e:-1, weg:[], hp:{}, ladung:0, pack:gepackt(), ...(fin && {finster:1})}; sichern(); danach = null; dlg.close(); karte(); }); }
 function punkt(i){
-  const r = st.run, e = r.e+1, typ = r.karte[e][i]; r.ziel = i;
+  const r = st.run, e = r.e+1, typ = r.karte[e][i]; r.ziel = i; if(klettert(r)) r.klett = 2;
   if(inMoor()) return moorPunkt(typ, e);
   if(inKrone()) return kronePunkt(typ, e);
+  if(inFluss()) return flussPunkt(typ, e);
   if(typ === 'kampf' || typ === 'boss') return kaempfe(typ === 'boss' ? imBau() ? ['dachs'] : r.finster ? ['wutjung','wutfuchs','wutjung'] : ['jung','fuchs','jung'] : imBau() ? gruppeBau(e) : r.finster ? gruppeFinster(e) : gruppe(e));
   if(typ === 'rast'){ st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); return fenster(`<div class="blatt"><h2>Eine gemütliche Nische</h2>${bild('k_rast')}<p>Jemand hat hier Decken gestapelt, und der Tee ist noch warm. Dein Team ruht sich aus, jeder Frosch heilt ${rastHeilt()} Leben.</p><button class="haupt" data-a="zu">Weiter</button></div>`, weiterGehen); }
   if(typ === 'truhe' && imBau()){ const s = 20+Math.floor(Math.random()*16); st.staub += s; st.bretter += 2; return fenster(`<div class="blatt"><h2>Ein Versteck</h2>${bild('k_truhe')}<p>Zwischen gestohlenen Socken liegen ${s} Magiestaub und 2 Bretter.</p>${glueck(.1)}<button class="haupt" data-a="zu">Einpacken</button></div>`, weiterGehen); }
@@ -1589,7 +1637,7 @@ function punkt(i){
 /* ---------- Nebelmoor ---------- */
 const LATERNEN = ['laterne','kuerbis'], moorName = () => st.run.portal ? 'Jenseits des Portals' : inTiefmoor() ? 'Tiefes Nebelmoor' : stuetz()?.n || 'Nebelmoor';
 // wohin: leer für den Weg zum Graureiher, 0 bis 2 für die Stützpunkte, 'portal'
-function moorLos(hp={}, ladung=0, pack=gepackt(), wohin=''){ st.run = {ort:'moor', ...(wohin === 'portal' ? {portal:1} : wohin === 'tief' ? {tiefm:1} : wohin !== '' && {stuetz:+wohin}), karte:wohin === 'portal' ? kartePortal() : wohin === 'tief' ? karteTiefmoor(nacht()) : wohin !== '' ? karteBau() : karteMoor(nacht()), e:-1, weg:[], hp, ladung, pack, licht:LATERNEN.some(k => st.lager[k] > 0), klar:false}; sichern(); danach = null; dlg.close(); karte(); }
+function moorLos(hp={}, ladung=0, pack=gepackt(), wohin=''){ st.run = {ort:'moor', ...(wohin === 'portal' ? {portal:1} : wohin === 'tief' ? {tiefm:1} : wohin !== '' ? {stuetz:+wohin} : st.figur.muhme > 0 && {irre:1}), karte:wohin === 'portal' ? kartePortal() : wohin === 'tief' ? karteTiefmoor(nacht()) : wohin !== '' ? karteBau() : karteMoor(nacht()), e:-1, weg:[], hp, ladung, pack, licht:LATERNEN.some(k => st.lager[k] > 0), klar:false}; if(st.run.irre) st.figur.muhme--; sichern(); danach = null; dlg.close(); karte(); }
 const weiterKnopf = (t='Weiter') => `<button class="haupt" data-a="zu">${t}</button>`;
 function moorPunkt(typ, e){
   const r = st.run, dunkel = nacht();
@@ -1602,18 +1650,18 @@ function moorPunkt(typ, e){
   if(typ === 'kampf') return kaempfe(gruppeMoor(stuetz() ? 3 : e, dunkel));
   if(typ === 'muhmen') return muhmen();
   if(typ === 'rast'){ st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); return fenster(`<div class="blatt"><h2>${r.portal ? 'Ein Rest von zu Hause' : 'Ein trockener Fleck'}</h2>${bild('k_rast')}<p>${r.portal ? 'Mitten im Rot liegt ein Fleck Moos. Er riecht nach deinem Teich.' : 'Unter einer Birke ist das Moos warm und weich.'} Dein Team ruht sich aus, jeder Frosch heilt ${rastHeilt()} Leben.</p>${weiterKnopf()}</div>`, weiterGehen); }
-  if(typ === 'frosch'){ const id = dunkel && Math.random() < .25*glueckBlut() ? 'glimm' : zufall(['moor','moor','gelb','erd','teich','klein']), t = fange(id); quak(id); return begegnung(id, t, weiterGehen); }
+  if(typ === 'frosch'){ const id = dunkel && Math.random() < .25*glueckFrosch() ? 'glimm' : zufall(['moor','moor','gelb','erd','teich','klein']), t = fange(id); quak(id); return begegnung(id, t, weiterGehen); }
   if(typ === 'irrlicht') return dunkel ? fenster(`<div class="blatt"><h2>Ein Irrlicht</h2>${bild('irrlicht')}<p>Es tanzt über dem schwarzen Wasser und lockt dich vom Steg. Meint es das gut mit dir?</p><div class="reihe"><button class="w" data-a="zu">Lieber nicht</button><button class="haupt w" data-a="irrfolge">Folgen</button></div></div>`, weiterGehen)
     : fenster(`<div class="blatt"><h2>Nur noch Dunst</h2>${bild('k_irrlicht')}<p>Eben war hier noch ein Licht. Im Morgengrauen ist es verblasst.</p>${weiterKnopf()}</div>`, weiterGehen);
-  const s = (25+Math.floor(Math.random()*21))*beuteMal(), k = zufall(['quell','faden','tau']); st.staub += s; let fund = finde(k, zwischen(1,2)*beuteMal()); if(Math.random() < .35){ st.lager.m = (st.lager.m||0)+1; fund += ' und 1 × Moor'; }
+  const s = Math.round((25+Math.floor(Math.random()*21))*beuteMal()*irrMal()), k = zufall(['quell','faden','tau']); st.staub += s; let fund = finde(k, Math.ceil(zwischen(1,2)*beuteMal()*irrMal())); if(Math.random() < .35){ st.lager.m = (st.lager.m||0)+1; fund += ' und 1 × Moor'; }
   laut('gold'); fenster(`<div class="blatt"><h2>Eine versunkene Truhe</h2>${bild('k_truhe')}<p>Du ziehst sie aus dem Schlamm. Darin liegen ${s} Magiestaub, ${fund}.</p>${glueck(.1)}${weiterKnopf('Einpacken')}</div>`, weiterGehen);
 }
 function irrfolge(){
   const r = st.run, e = r.e+1, was = irrlichtFolge(); laut('irrlicht');
   if(was === 'falle') return fenster(`<div class="blatt"><h2>Hereingelegt!</h2>${bild('irrlicht')}<p>Das Licht kichert und verlischt. Um dich herum gluckst das Wasser, und du bist nicht allein.</p>${weiterKnopf('Verteidigen')}</div>`, () => kaempfe(r.tiefm ? gruppeTiefmoor(e) : gruppeMoor(e, true)));
   if(was === 'weg'){ r.klar = true; return fenster(`<div class="blatt"><h2>Ein guter Führer</h2>${bild('irrlicht')}<p>Es schwebt auf einen Hügel und leuchtet hell auf. Für diesen Ausflug kannst du <b>durch den ganzen Nebel sehen</b>.</p>${weiterKnopf('Danke!')}</div>`, weiterGehen); }
-  if(Math.random() < .2*glueckBlut()){ const t = fange('glimm'); quak('glimm'); return begegnung('glimm', `Das Licht lässt sich auf einem Stein nieder. Es war gar kein Irrlicht, sondern ein Frosch! ${t}`, weiterGehen); }
-  const s = 30+Math.floor(Math.random()*21); st.staub += s; laut('gold');
+  if(Math.random() < .2*glueckFrosch()){ const t = fange('glimm'); quak('glimm'); return begegnung('glimm', `Das Licht lässt sich auf einem Stein nieder. Es war gar kein Irrlicht, sondern ein Frosch! ${t}`, weiterGehen); }
+  const s = Math.round((30+Math.floor(Math.random()*21))*irrMal()); st.staub += s; laut('gold');
   fenster(`<div class="blatt"><h2>Etwas glitzert</h2>${bild('staub')}<p>Unter dem Licht liegt ein vergessener Beutel: ${s} Magiestaub und ${finde('quell',1)}.</p>${weiterKnopf('Einpacken')}</div>`, weiterGehen);
 }
 /* Die Muhmen: drei gute Angebote. Was sie wirklich davon haben, verraten sie nicht. */
@@ -1669,6 +1717,7 @@ function szenen(){
     const stroh = M.phase > 1; laut('muhmen'); fenster(`<h2 class="mitte">${stroh ? 'Etwas liegt auf dem Steg' : 'Nebel über dem Teich'}</h2>${stroh ? `<div class="blatt">${bild('spindel')}</div><p>Eine Spindel aus Nebel, und daneben ein bisschen Stroh. Hier war doch niemand?</p>` : `<img class="stube" src="${comicUri('besuch')}" alt="Drei alte Schwestern stehen im Nebel am Ufer"><p>„Wir haben zugesehen …“ „… wie lange du wartest.“ „Das Moor kennt einen <b>kürzeren Weg</b>, Schwesterkind.“</p><p>Als der Nebel sich hebt, sind die Muhmen fort. Auf dem Steg liegt eine <b>Nebelspindel</b>.</p>`}<p>Mit ihr schlüpft ein Gelege sofort, für 2 Schattenfäden und 1 Quellwasser. Du findest sie beim Gelege.</p><button class="haupt" data-a="zu">Einstecken</button>`, () => { st.spindel = 1; sichern(); teich(); }); return true;
   }
   if(st.run) return false;
+  if(st.fluss.akt === 4){ entscheidungsFilm(); return true; }
   if(M.phase === 2 && !M.film){ zeigFilm(portalFilm(M.letzte), () => { M.film = 1; sichern(); teich(); notiz('Im Nebelmoor steht ein blutrotes Portal offen.'); }); return true; }
   if(M.blicke && M.film < 2){ zeigFilm(sonnenFilm(), () => { M.film = 2; sichern(); teich(); notiz('Das Nebelmoor ist zur Ruhe gekommen. Vorerst.'); }); return true; }
   if(M.blicke && M.phase === 3 && !M.tief){ laut('klapper'); fenster(`<div class="blatt"><h2>Hinter dem Nebel</h2>${bild('k_storch')}<p>Seit das Portal geschlossen ist, hat sich der Nebel ein Stück zurückgezogen. Hinter dem alten Pfad liegt ein zweiter. Er führt <b>hinunter</b>.</p><p>Von dort klappert es. Die Frösche rücken näher zusammen. „Ein Storch“, sagt die Hexe. „Kein netter.“</p><p>Der Weg ins <b>Tiefe Nebelmoor</b> steht dir offen, solange das Moor ruhig ist.</p>${weiterKnopf('Das schauen wir uns an')}</div>`, () => { M.tief = 1; sichern(); teich(); }); return true; }
@@ -1684,11 +1733,12 @@ function szenen(){
   if(!st.filin && (funde() || Object.keys(FOSSIL).some(zahlK))){ laut('eule'); fenster(`<div class="blatt"><h2>Jemand wohnt über der Elster</h2>${bild('uhu')}<p>Die Elster zieht dich am Ärmel. „Du sammelst doch altes Zeug aus der Erde. Ganz oben in meinem Baum wohnt einer, der ist verrückt danach.“</p><p>„Der redet viel. Aber er zahlt gut.“</p><p>Ein Uhu mit runder Brille beugt sich herunter. „Hu! Filin, <b>Professor Filin</b>. Ich eröffne ein Museum! Oder habe ich es schon eröffnet?“</p><p>Tagsüber schläft er. <b>Nachts</b> findest du ihn dort, wo sonst die Elster sitzt.</p><button class="haupt" data-a="zu">Freut mich!</button></div>`, () => { st.filin = 1; sichern(); teich(); }); return true; }
   if(h.gelesen >= SEITEN && !h.film){ zeigFilm(wahrFilm, () => { h.film = 1; sichern(); teich(); notiz('Alle Frösche quaken durcheinander. Es klingt nach Zuhause.'); }); return true; }
   if(M.siege > 2 && !st.finster){ spuere(); return true; }
+  if(!st.fluss.akt && st.fluss.strich > 1 && st.fluss.sicht >= SICHTUNGEN && nacht()){ zeigFilm(verwandlung(), () => { st.fluss.akt = 1; st.fluss.strich = 3; sichern(); teich(); if(!dlg.open) hausWache(); }); return true; }
   return false;
 }
 function moorSieg(s, gluecks){
-  const M = st.moor, erster = !M.buch, dunkel = nacht(); M.siege++; M.buch = 1; st.lager.m = (st.lager.m||0)+2; const z = finde('quell',2)+', '+finde('faden',2), kr = glueck(.25), glimm = dunkel && Math.random() < .3*glueckBlut() ? fange('glimm') : ''; st.run = null; besuchPruefen(true); sichern();
-  const nest = `<div class="blatt"><h2>Der Graureiher zieht davon</h2>${bild('reiher')}<p>Er schüttelt die Federn und verschwindet im Nebel. In seinem Nest liegen ${s} Magiestaub, 2 × Moor, ${z}.</p>${erster ? '<p>Und noch etwas liegt dort: eine Schuppe mit Schwimmhaut, so groß wie dein Hut. <b>Was hat er hier gefressen?</b></p>' : ''}${kr}${gluecks}${weiterKnopf()}</div>`;
+  const M = st.moor, erster = !M.buch, dunkel = nacht(); M.siege++; M.buch = 1; const mm = 2*irrMal(); st.lager.m = (st.lager.m||0)+mm; const z = finde('quell',mm)+', '+finde('faden',mm), kr = glueck(.25), glimm = dunkel && Math.random() < .3*glueckFrosch() ? fange('glimm') : ''; st.run = null; besuchPruefen(true); sichern();
+  const nest = `<div class="blatt"><h2>Der Graureiher zieht davon</h2>${bild('reiher')}<p>Er schüttelt die Federn und verschwindet im Nebel. In seinem Nest liegen ${s} Magiestaub, ${mm} × Moor, ${z}.</p>${erster ? '<p>Und noch etwas liegt dort: eine Schuppe mit Schwimmhaut, so groß wie dein Hut. <b>Was hat er hier gefressen?</b></p>' : ''}${kr}${gluecks}${weiterKnopf()}</div>`;
   const ende = () => glimm ? begegnung('glimm', `Ein kühles Licht folgt dir bis nach Hause. ${glimm}`, teich) : teich();
   fenster(nest, !erster ? ende : () => fenster(`<div class="blatt"><h2>Das Zuchtbuch</h2>${bild('zuchtbuch')}<p>Auf dem Rückweg winken dir die Muhmen. „Endlich frisst er uns die Vorräte nicht mehr weg!“ Moder drückt dir ein altes Buch in die Hand. „Zwei so hübsche Frösche … hast du je daran gedacht, was aus <b>beiden</b> werden könnte?“</p><p>Das letzte Kapitel ist herausgerissen. „Ach, das war nur Unsinn“, sagt sie, ein bisschen zu schnell.</p>${weiterKnopf('Einstecken')}</div>`,
     () => fenster(`<div class="blatt"><h2>Eine Spur</h2>${bild('kristall')}<p>Kurz vor dem Waldrand stolperst du über einen alten Stein. Darauf ist eine Quelle eingeritzt, aus der Licht strömt.</p><p>Um sie herum stehen drei Gestalten. Eine trägt einen Hut aus Stroh.</p>${weiterKnopf('Merkwürdig …')}</div>`, ende)));
@@ -1698,12 +1748,77 @@ function heim(){ const wild = inWild(); st.run = null; wildSchau = null; besuchP
 
 /* ---------- Kampf ---------- */
 let K, dran, ziel, sperre = false, lauf = 0;
-const gegnerBild = x => x.id === 'nebling' && !x.mager ? x.form ? x.form+(x.formS > 1 ? x.formS : '') : 'dunst' : x.id === 'tausend' ? 'tausend'+blickStufe(x) : x.unten && ['maulwurf','kwurm'].includes(x.id) ? x.id+'_tief' : x.id === 'kwurm' && x.kruste === 0 ? 'kwurm_bloss' : x.id === 'assel' && x.rund >= K.runde ? 'assel_rund' : x.id;
-const einheit = x => `<button class="einheit ${x.boss?'boss':''} ${x.hp?'':x.frosch?'ko':'tot'} ${dran===x?'dran':''} ${!x.frosch && ziel===x && x.hp ? 'ziel':''} ${x.form && !x.mager ? 'nform':''} ${x.halt > 0 ? 'halt':''}" id="e${x.i}" data-wer="${x.id}" ${x.frosch?'disabled':`data-a="ziel" data-id="${x.i}"`}>${x.frosch ? froschBild(x.id) : bild(gegnerBild(x))}${['wolf','tausend','schwest'].includes(x.id) && x.hp ? `<span class="schwaden" aria-hidden="true">${'<i></i>'.repeat(8)}</span>` : ''}${x.boss ? '<svg class="schild" viewBox="0 0 24 26" role="img" aria-label="Immun gegen Schlaf und Verwirrung"><path d="M12 2Q17 5 22 5Q22 18 12 24Q2 18 2 5Q7 5 12 2Z" fill="#a9e4ee" stroke="#2c2140" stroke-width="2.4"/></svg>' : ''}${leben(x.hp,x.max)}${x.n}<br>${x.hp} / ${x.max}${x.hp ? zustand(x) : ''}</button>`;
-const zustand = x => { const z = [x.halt > 0 && 'im Schnabel', x.blend > 0 && 'geblendet', x.dunst && 'verwundbar', x.band >= K.runde && !x.frosch && 'verbunden', x.schlamm >= K.runde && 'im Schlamm', x.sink > 0 && 'versinkt', K.ablenk === x && 'lenkt ab', x.stich > 0 && 'zerstochen', x.id === 'regen' && K.fass && `Regenfass ${Math.ceil(K.fass.n*K.fass.teil)}`, K.donner?.auf === x && 'es grollt', x.id === 'moosf' && K.kunde && 'kennt ein Kraut', x.frosch && K.gestank >= K.runde && 'im Gestank', x.starr && 'reglos', !x.frosch && x.id === 'kwurm' && !x.unten && (x.kruste === 0 ? 'ungeschützt' : `Kruste ${x.kruste ?? 4}`), x.rund >= K.runde && 'zusammengerollt', x.taub && 'taub', x.flink > 0 && `weicht ${x.flink}-mal aus`, x.gold > 0 && `Goldhaut ${x.gold}`, x.frosch && K.stuetz >= K.runde && 'gut gestützt', x.frosch && K.echo && 'mit Echo', x.frosch && K.splitt >= K.runde && 'voller Splitter', x.frosch && K.warn >= K.runde && 'giftig', x.pechAn >= K.runde && 'vom Pech verfolgt', x.frosch && K.baer >= K.runde && 'bärenstark', x.frosch && K.rinde >= K.runde && 'dicke Rinde', x.schlaf && 'schläft', x.irr && 'verwirrt', x.gift > 0 && 'vergiftet', x.brand > 0 && 'brennt', x.klette > 0 && 'voller Kletten', x.frosch && K.duft >= K.runde && 'duftet', x.frosch && K.pilz >= K.runde && 'im Pilzkreis', x.frosch && K.zopf >= K.runde && 'trägt Knoblauch', x.ei && (x.id === 'feuer' && x.kerze ? 'glüht' : 'behütet'), x.schild > 0 && `Schild ${x.schild}`, x.blut > 0 && 'blutet', x.fest > 0 && 'gefesselt', x.wirr > 0 && 'verwirrt', x.offen >= K.runde && (x.id === 'maulwurf' ? 'angeschlagen' : 'durchschaut'), x.seele >= K.runde && 'unverwüstlich', x.frosch && K.sturm >= K.runde && 'im Sturm', x.blind && 'geblendet', x.unten && (x.flug ? 'in der Luft' : 'eingegraben'), x.id === 'erd' && K.fell > 0 && 'schützt das Team', x.schwach > 0 && 'geschwächt', x.bonus > 0 && 'angestachelt', x.weicht && 'flink', x === K.wache && 'beschützt das Team', x.id === 'leschi' && K.irrweg && 'führt in die Irre', x.wut && 'wütend'].filter(Boolean); return z.length ? `<em>${z.join(', ')}</em>` : ''; };
+const gegnerBild = x => x.id === 'nebling' && !x.mager ? x.form ? x.form+(x.formS > 1 ? x.formS : '') : 'dunst' : x.id === 'tausend' ? 'tausend'+blickStufe(x) : x.unten && ['maulwurf','kwurm'].includes(x.id) ? x.id+'_tief' : x.id === 'kwurm' && x.kruste === 0 ? 'kwurm_bloss' : x.id === 'assel' && x.rund >= K.runde ? 'assel_rund' : x.id === 'stalker' ? 'er_'+(x.ort || 'wand') : x.id === 'hecht' && x.unten ? 'hecht_tief' : x.id;
+const einheit = x => `<button class="einheit ${x.boss?'boss':''} ${x.hp?'':x.frosch?'ko':'tot'} ${dran===x?'dran':''} ${!x.frosch && ziel===x && x.hp ? 'ziel':''} ${x.form && !x.mager ? 'nform':''} ${x.halt > 0 ? 'halt':''}" id="e${x.i}" data-wer="${x.id}" ${x.ort ? `data-ort="${x.ort}"` : ''} ${x.frosch?'disabled':`data-a="ziel" data-id="${x.i}"`}>${x.gast ? bild('er_fels') : x.frosch ? froschBild(x.id) : x.bann ? `<img src="${bannUri(x.wer, x.stern)}" alt="">` : bild(gegnerBild(x))}${['wolf','tausend','schwest'].includes(x.id) && x.hp ? `<span class="schwaden" aria-hidden="true">${'<i></i>'.repeat(8)}</span>` : ''}${x.boss ? '<svg class="schild" viewBox="0 0 24 26" role="img" aria-label="Immun gegen Schlaf und Verwirrung"><path d="M12 2Q17 5 22 5Q22 18 12 24Q2 18 2 5Q7 5 12 2Z" fill="#a9e4ee" stroke="#2c2140" stroke-width="2.4"/></svg>' : ''}${leben(x.hp,x.max)}${x.n}<br>${x.hp} / ${x.max}${x.hp ? zustand(x) : ''}</button>`;
+/* Zustände im Kampf. s: Symbol, gut: hilft dem Träger, team: gilt für alle Frösche, da: wirkt gerade, z: Stärke oder Zahl, r: Runden oder Züge, die es noch hält */
+const WIRKUNG = [
+  {n:'nah an der Kaulquappe', s:'tropfen', gut:1, t:'So weit ist er noch weg. Bei 0 schnappt er zu. Jeder Treffer ab 8 Schaden treibt ihn zurück. Heilt oder schützt du dein ganzes Team, gilt das auch für die Kaulquappe.', da:x => x.fern !== undefined && K.quappe?.herz > 0, z:x => String(x.fern)},
+  {n:'im Schnabel', s:'kette', gut:0, t:'Der Storch hält ihn fest. Er setzt aus, kann aber auch nicht getroffen werden.', da:x => x.halt > 0, r:x => x.halt},
+  {n:'geblendet', s:'auge', gut:0, t:'Der nächste Angriff geht leicht daneben.', da:x => x.blend > 0 || x.blind},
+  {n:'verwundbar', s:'ab', gut:0, t:'Der Nebling hat seine Gestalt verloren und nimmt mehr Schaden.', da:x => x.dunst},
+  {n:'verbunden', s:'kette', gut:0, t:'Ein Teil des Schadens trifft auch den anderen verbundenen Gegner.', da:x => x.band >= K.runde && !x.frosch, r:x => x.band-K.runde+1},
+  {n:'im Schlamm', s:'erde', gut:0, t:'Er kommt in jeder Runde als Letzter dran.', da:x => x.schlamm >= K.runde, r:x => x.schlamm-K.runde+1},
+  {n:'versinkt', s:'erde', gut:0, t:'Er nimmt vor jedem Zug Schaden, von Mal zu Mal mehr.', da:x => x.sink > 0, r:x => x.sink},
+  {n:'lenkt ab', s:'auge', gut:1, t:'Die Feldmaus fängt den nächsten Treffer für den Storch ab.', da:x => K.ablenk === x},
+  {n:'zerstochen', s:'tropfen', gut:0, t:'Jeder Wespenstich macht den nächsten schlimmer.', da:x => x.stich > 0, z:x => x.stich},
+  {n:'Regenfass', s:'tropfen', gut:1, t:'Es sammelt den Schaden deines Teams und läuft bei seinem nächsten Zug über den stärksten Gegner aus.', da:x => x.id === 'regen' && K.fass, z:x => K.fass && Math.ceil(K.fass.n*K.fass.teil)},
+  {n:'es grollt', s:'blitz', gut:0, t:'Bald schlägt hier ein Blitz ein. Jeder Treffer deiner Frösche macht ihn stärker.', da:x => K.donner?.auf === x, z:x => K.donner?.n, r:x => K.donner && K.donner.r-K.runde},
+  {n:'kennt ein Kraut', s:'blatt', gut:1, t:'Der nächste Trank wirkt stärker und kostet keinen Zug.', da:x => x.id === 'moosf' && K.kunde},
+  {n:'im Gestank', s:'wolke', gut:0, t:'Dein Team macht 2 Schaden weniger.', team:1, da:x => x.frosch && K.gestank >= K.runde, r:x => K.gestank-K.runde+1},
+  {n:'reglos', s:'schild', gut:1, t:'Treffer richten nur halben Schaden an.', da:x => x.starr},
+  {n:'ungeschützt', s:'ab', gut:0, t:'Die Kristallkruste ist zersprungen. Jetzt wirkt jeder Treffer voll.', da:x => !x.frosch && x.id === 'kwurm' && !x.unten && x.kruste === 0},
+  {n:'Kruste', s:'schild', gut:1, t:'Sie hält zwei Drittel des Schadens ab. Nach so vielen Treffern zerspringt sie.', da:x => !x.frosch && x.id === 'kwurm' && !x.unten && x.kruste !== 0, z:x => x.kruste ?? 4},
+  {n:'zusammengerollt', s:'schild', gut:1, t:'Nur ein Viertel des Schadens kommt durch.', da:x => x.rund >= K.runde, r:x => x.rund-K.runde+1},
+  {n:'taub', s:'wirbel', gut:0, t:'Der nächste normale Angriff geht zur Hälfte daneben.', da:x => x.taub},
+  {n:'weicht aus', s:'fluegel', gut:1, t:'So vielen Treffern entgeht er noch.', da:x => x.flink > 0, z:x => x.flink},
+  {n:'Goldhaut', s:'schild', gut:1, t:'So viele Treffer machen nur 1 Schaden.', da:x => x.gold > 0, z:x => x.gold},
+  {n:'gut gestützt', s:'schild', gut:1, t:'Jeder Treffer macht so viel weniger Schaden.', team:1, da:x => x.frosch && K.stuetz >= K.runde, z:x => K.stuetzN, r:x => K.stuetz-K.runde+1},
+  {n:'mit Echo', s:'stern', gut:1, t:'Die nächste Fähigkeit wirkt zweimal.', team:1, da:x => x.frosch && K.echo},
+  {n:'voller Splitter', s:'blitz', gut:1, t:'Wer angreift, nimmt selbst so viel Schaden.', team:1, da:x => x.frosch && K.splitt >= K.runde, z:x => 4, r:x => K.splitt-K.runde+1},
+  {n:'giftig', s:'blatt', gut:1, t:'Wer angreift, wird vergiftet.', team:1, da:x => x.frosch && K.warn >= K.runde, r:x => K.warn-K.runde+1},
+  {n:'vom Pech verfolgt', s:'ab', gut:0, t:'Er verfehlt oft sein Ziel. Bosse verfehlen seltener.', da:x => !x.frosch && x.pechAn >= K.runde, r:x => x.pechAn-K.runde+1},
+  {n:'Pechzauber', s:'fluegel', gut:1, t:'Alle Gegner verfehlen öfter. Bosse verfehlen seltener.', team:1, da:x => x.frosch && K.pechAn >= K.runde, r:x => K.pechAn-K.runde+1},
+  {n:'Quakchor', s:'auf', gut:1, t:'Dein Team macht so viel mehr Schaden.', team:1, da:x => x.frosch && K.chor >= K.runde, z:x => K.chorPlus, r:x => K.chor-K.runde+1},
+  {n:'bärenstark', s:'auf', gut:1, t:'Dein Team macht so viel mehr Schaden.', team:1, da:x => x.frosch && K.baer >= K.runde, z:x => 2, r:x => K.baer-K.runde+1},
+  {n:'dicke Rinde', s:'schild', gut:1, t:'Jeder Treffer macht so viel weniger Schaden.', team:1, da:x => x.frosch && K.rinde >= K.runde, z:x => 2, r:x => K.rinde-K.runde+1},
+  {n:'schläft', s:'mond', gut:0, t:'Er setzt seinen nächsten Zug aus.', da:x => x.schlaf, r:x => +x.schlaf},
+  {n:'verwirrt', s:'wirbel', gut:0, t:'Er greift im nächsten Zug die eigenen Leute an.', da:x => x.irr || x.wirr > 0},
+  {n:'vergiftet', s:'blatt', gut:0, t:'Das Gift schadet ihm in jeder Runde und geht durch jeden Schutz.', da:x => x.gift > 0, z:x => x.frosch ? 3 : x.giftN || 4, r:x => x.gift},
+  {n:'brennt', s:'flamme', gut:0, t:'Das Feuer schadet ihm in jeder Runde und geht durch jeden Schutz.', da:x => x.brand > 0, z:x => x.brandN, r:x => x.brand},
+  {n:'voller Kletten', s:'blatt', gut:0, t:'Bei so vielen Treffern nimmt er noch zusätzlichen Schaden.', da:x => x.klette > 0, z:x => x.klette},
+  {n:'duftet', s:'herz', gut:1, t:'Normale Angriffe heilen den Angreifer um so viel Leben.', team:1, da:x => x.frosch && K.duft >= K.runde, z:x => K.duftN, r:x => K.duft-K.runde+1},
+  {n:'im Pilzkreis', s:'herz', gut:1, t:'Wer getroffen wird, heilt sich danach um so viel Leben.', team:1, da:x => x.frosch && K.pilz >= K.runde, z:x => K.pilzN, r:x => K.pilz-K.runde+1},
+  {n:'wehrt sich', s:'blitz', gut:1, t:'Wer angreift, nimmt selbst so viel Schaden.', team:1, da:x => x.frosch && K.zopf >= K.runde, z:x => K.zopfN, r:x => K.zopf-K.runde+1},
+  {n:'behütet', s:'herz', gut:1, t:'Der nächste tödliche Treffer wirft ihn nicht um.', da:x => x.ei},
+  {n:'Schild', s:'schild', gut:1, t:'So viel Schaden fängt es noch ab.', da:x => x.schild > 0, z:x => x.schild},
+  {n:'blutet', s:'tropfen', gut:0, t:'Er verliert in jeder Runde Leben, aber nie das letzte.', da:x => x.blut > 0, z:x => 3, r:x => x.blut},
+  {n:'gefesselt', s:'kette', gut:0, t:'Er setzt aus.', da:x => x.fest > 0, r:x => x.fest},
+  {n:'angreifbar', s:'ab', gut:0, t:'Jeder Treffer macht so viel mehr Schaden.', da:x => x.offen >= K.runde, z:x => x.offenN, r:x => x.offen-K.runde+1},
+  {n:'unverwüstlich', s:'herz', gut:1, t:'Er kann nicht umfallen, solange das wirkt.', da:x => x.seele >= K.runde, r:x => x.seele-K.runde+1},
+  {n:'im Sturm', s:'fluegel', gut:1, t:'Jeder zweite Angriff der Gegner geht daneben.', team:1, da:x => x.frosch && K.sturm >= K.runde, r:x => K.sturm-K.runde+1},
+  {n:'in der Luft', s:'fluegel', gut:1, t:'Gegner greifen lieber die anderen an.', da:x => x.unten && x.flug},
+  {n:'eingegraben', s:'erde', gut:1, t:'Er ist gerade kaum zu treffen.', da:x => x.unten && !x.flug},
+  {n:'Teamschutz', s:'schild', gut:1, t:'Jeder Treffer macht so viel weniger Schaden, bis die Erdkröte wieder dran ist.', team:1, da:x => x.frosch && K.fell > 0, z:x => K.fell},
+  {n:'Halber Schaden', s:'schild', gut:1, t:'Dein Team nimmt nur halben Schaden, bis die Rotbauchunke wieder dran ist.', team:1, da:x => x.frosch && K.schutz},
+  {n:'geschwächt', s:'ab', gut:0, t:'Er macht so viel weniger Schaden.', da:x => x.schwach > 0, z:x => 2, r:x => x.schwach},
+  {n:'angestachelt', s:'auf', gut:1, t:'Er macht so viel mehr Schaden.', da:x => x.bonus > 0, z:x => x.bonus},
+  {n:'flink', s:'fluegel', gut:1, t:'Er weicht dem nächsten Treffer aus.', da:x => x.weicht},
+  {n:'beschützt das Team', s:'schild', gut:1, t:'Er zieht alle Angriffe auf sich.', da:x => x === K.wache},
+  {n:'führt in die Irre', s:'wirbel', gut:1, t:'Gegner verfehlen oft, bis der Leschi-Frosch wieder dran ist.', team:1, da:x => x.frosch && K.irrweg},
+  {n:'wütend', s:'flamme', gut:1, t:'Er ist unter halbem Leben und wird gefährlicher.', da:x => x.wut}
+];
+const wirkt = x => x.hp > 0 ? WIRKUNG.filter(w => w.da(x)) : [], wzeichen = (w, x) => { const z = x && w.z?.(x); return `<span class="wirk ${w.gut ? 'gut' : 'schlecht'}" title="${w.n}" aria-label="${w.n}${z ? ' '+z : ''}">${wsym(w.s, w.gut ? '#8fe08a' : '#ff8f8f')}${z ? `<b>${z}</b>` : ''}</span>`; };
+const zustand = x => { const a = wirkt(x); return a.length ? `<em>${a.map(w => wzeichen(w,x)).join('')}</em>` : ''; };
+function effekte(){ // was gerade wirkt, Figur für Figur
+  if(!K || bild1 !== 'kampf') return; const T = K.u.find(x => x.frosch && x.hp > 0), team = T ? WIRKUNG.filter(w => w.team && w.da(T)) : [], eigen = x => wirkt(x).filter(w => !(x.frosch && w.team)), a = [...(team.length ? [['Dein ganzes Team', T, team]] : []), ...K.u.filter(x => eigen(x).length).map(x => [x.n, x, eigen(x)])];
+  fenster(kopf('Was gerade wirkt') + (a.length ? a.map(([n,x,W]) => `<h3>${n}</h3><div class="wliste">${W.map(w => { const z = w.z?.(x), r = w.r?.(x); return `<div>${wzeichen(w)}<span><b>${w.n}${z ? ` ${z}` : ''}</b>${r > 0 ? ` <small>noch ${mal(r,'Runde','Runden')}</small>` : ''}<br>${w.t}</span></div>`; }).join('')}</div>`).join('') : '<p>Gerade wirkt nichts Besonderes. Grüne Zeichen helfen, rote schaden.</p>') + '<button class="haupt" data-a="zu">Weiterkämpfen</button>');
+}
+const wirkbuch = () => fenster(kopf('Statuseffekte') + `<p>Im Kampf stehen die Zeichen unter jeder Figur. Grüne helfen ihr, rote schaden ihr. Der Knopf „Effekte“ zeigt, was gerade wirkt und wie lange noch.</p>${[['Hilfreich',1],['Schädlich',0]].map(([t,g]) => `<h3>${t}</h3><div class="wliste">${WIRKUNG.filter(w => w.gut === g).map(w => `<div>${wzeichen(w)}<span><b>${w.n}</b><br>${w.t}</span></div>`).join('')}</div>`).join('')}<button data-a="buch">Zurück zum Bestiarium</button>`, bild1 === 'teich' ? teich : null);
 function malKampf(){
   // Wolf und Raune bleiben zwischen denen, die sie herbeirufen
-  const G = K.u.filter(x => !x.frosch && (x.hp || !['trug','spiegel'].includes(x.id))); if(G.length === 3 && ['wolf','raune','skoen'].includes(G[0].id)) G.unshift(G.pop()); $('gegner').innerHTML = G.map(einheit).join(''); $('freunde').innerHTML = K.u.filter(x => x.frosch).map(einheit).join('');
+  // Zerbricht ein Spiegel zwischen zwei Zügen, muss er noch dastehen, bis die Meldung dazu gezeigt ist
+  const G = K.u.filter(x => !x.frosch && (x.hp || !['trug','spiegel'].includes(x.id) || K.meldung.some(v => v.auf === x.i))); if(G.length === 3 && ['wolf','raune','skoen','stalker'].includes(G[0].id)) G.unshift(G.pop()); $('gegner').innerHTML = G.map(einheit).join(''); $('freunde').innerHTML = K.u.filter(x => x.frosch).map(einheit).join('');
+  const q = K.quappe; $('quappe').hidden = !q; if(q){ $('quappe').className = q.herz ? '' : 'fort'; $('quappe').innerHTML = bild(q.b)+`<span role="img" aria-label="Herzen: ${q.herz} / 3">${[0,1,2].map(i => `<svg viewBox="0 0 24 22" class="${i < q.herz ? '' : 'leer'}"><path d="M12 20Q1 12 2.500 6.500Q5 1 12 6.500Q19 1 21.500 6.500Q23 12 12 20Z"/></svg>`).join('')}</span>${q.schild ? '<svg viewBox="0 0 24 26" class="schutz" role="img" aria-label="Geschützt"><path d="M12 2Q17 5 22 5Q22 18 12 24Q2 18 2 5Q7 5 12 2Z"/></svg>' : ''}`; }
   $('runde').textContent = `Runde ${Math.max(1,K.runde)}`; befehle();
 }
 function befehle(){
@@ -1712,36 +1827,38 @@ function befehle(){
   <div class="z">${KAMPFTRANK.some(k => k !== 'trank' && inTasche(k)) ? `<button data-a="tasche" ${an?'':'disabled'}>Tränke (${KAMPFTRANK.reduce((n,k) => n+inTasche(k),0)})<small>Tasche öffnen</small></button>` : `<button data-a="hexe" data-id="trank" ${an && inTasche('trank')?'':'disabled'}>Heiltrank (${inTasche('trank')})<small>+${trankHeilt(st.baum)} für den schwächsten Frosch</small></button>`}<button data-a="hexe" data-id="${meinSkill()}" ${an && K.ladung>=VOLL?'':'disabled'}>${SKILL[meinSkill()].n}<small>${{mond:`${mondKraft(K)} Schaden an allen`, blut:`${mondKraft(K,'blut')} Schaden an ${ziel?.n || 'einem Gegner'}`}[meinSkill()] || SKILL[meinSkill()].t}</small><div class="lade"><i style="width:${K.ladung/VOLL*100}%"></i></div></button></div><small>Hilft die Hexe, verbraucht das nur den Zug des Froschs, der gerade dran ist. ${SKILL[meinSkill()].n} muss dafür aufgeladen sein.</small>`;
 }
 // Klang je Fähigkeit, nach ihrem Namen im Kampf
-const KANN = {Knabbern:'biss', Ablenken:'wusch', Leckerbissen:'schluck', 'Fußtritt':'wucht', Schnabelfang:'schnabel', Schnabelhieb:'schnabel', Nebelhieb:'wusch', 'Roter Blick':'macht', Knochenhand:'pranke', 'Kalter Atem':'sand', Zwicken:'biss', Wespenstich:'schnabel', 'Panzerstoß':'wucht', Finsternis:'macht', Diebesgriff:'wusch', Scherbenregen:'glas', 'Schwarze Schwinge':'fluegel', Moospolster:'schild', 'Kräuterkunde':'trank', Wurzelwerk:'wurzel', Seelenband:'irr', Gleichklang:'gesang', Regenfass:'wasser', Wetterumschwung:'wirbel', Donnergrollen:'grollen', Tribut:'macht', Schlingschlamm:'stink', Versinken:'wurzel',
+const KANN = {Knabbern:'biss', 'Stachelstoß':'schnabel', 'Dem Klang nach':'biss', 'Blinder Biss':'biss', Stromschlag:'licht', 'Aus dem Schilf':'erdwurf', Schwanzschlag:'wasser', Hechtbiss:'biss', 'Sprung vom Dach':'sprung', 'Lange Zunge':'zunge', Krallenhieb:'pranke', Sog:'wirbel', Riesenmaul:'schluck', Schlangenbiss:'biss', 'Uralter Biss':'pranke', 'Leerer Blick':'irr', Ablenken:'wusch', Leckerbissen:'schluck', 'Fußtritt':'wucht', Schnabelfang:'schnabel', Schnabelhieb:'schnabel', Nebelhieb:'wusch', 'Roter Blick':'macht', Knochenhand:'pranke', 'Kalter Atem':'sand', Zwicken:'biss', Wespenstich:'schnabel', 'Panzerstoß':'wucht', Finsternis:'macht', Diebesgriff:'wusch', Scherbenregen:'glas', 'Schwarze Schwinge':'fluegel', Moospolster:'schild', 'Kräuterkunde':'trank', Wurzelwerk:'wurzel', Seelenband:'irr', Gleichklang:'gesang', Regenfass:'wasser', Wetterumschwung:'wirbel', Donnergrollen:'grollen', Tribut:'macht', Schlingschlamm:'stink', Versinken:'wurzel',
   Schilffessel:'wurzel', Netzwurf:'wusch', Sichelhieb:'pranke', 'Trank der Muhmen':'trank', Giftsud:'gift', Ultraschall:'fleder', Nachtbiss:'biss', Durchbruch:'erdwurf', Dreckschaufel:'sand', Grabkralle:'pranke', Kokon:'schild', Klebefaden:'wusch', Spinnenbiss:'biss', Kugelrolle:'wucht', Rempler:'wucht', 'Aus der Tiefe':'erdwurf', Splitterregen:'bruch', 'Kristallzähne':'biss', Glasschrei:'glas', Blendlicht:'licht', 'Scherbenflügel':'fluegel',
   Spinnfaden:'wusch', Nachtspuk:'irr', 'Wollknäuel':'sprung', Kornfeld:'gesang', Mittagsglut:'feuer', Erntezeit:'sense', Frosthauch:'sand', Eiszapfen:'mond', 'Erster Frost':'mond', 'Süßes Lied':'schlaf', Trostgesang:'gesang', Morgenlied:'gesang', 'Schwerer Blick':'macht', Versteinern:'wurzel', 'Lider heben':'macht', 'Hornstoß':'pranke', Erdbeben:'erdwurf', 'Vater aller Tiere':'gesang', Goldspur:'gold', Umschlingen:'wurzel', Goldhaut:'gold', 'Böser Blick':'irr', 'Pechsträhne':'irr', 'Reiner Zufall':'wucht', Durchrollen:'wucht', Ofenfrisch:'heil', Weggerollt:'wusch',
   Unsichtbar:'wusch', Herzlicht:'licht', Prisma:'licht', Kontaktgift:'gift', Warnfarbe:'gift', Giftwolke:'gift', Aufblasen:'schild', Klebschleim:'gift', Gummibauch:'schild', Grubenlampe:'licht', Steinschlag:'erdwurf', 'Stützbalken':'schild', Malachitkleid:'schild', Kristallstacheln:'mond', 'Steinernes Herz':'schild', Kellenhieb:'wucht', Stimmen:'irr', Raunen:'muhmen', Nebelnadel:'schnabel', 'Tausend Blicke':'licht', Starren:'macht', 'Geweihstoß':'pranke', 'Starrer Blick':'irr', 'Tausend Augen':'schild', Portalriss:'feuer',
   'Reißbiss':'biss', Schattensprung:'wusch', Nachtgeheul:'heulen',
   Drachenodem:'feuer', Nachwachsen:'heil', Drachenzorn:'wucht', Glutfeder:'feuer', Federglanz:'licht', Wiedergeburt:'feuer', Flutwelle:'wasser', Algenmantel:'schild', 'Teichkönig':'gesang', Knochengriff:'pranke', Seelenei:'schild', 'Alter Fluch':'irr', 'Windstoß':'wirbel', Wirbel:'laubwirbel', 'Auge des Sturms':'wirbel', Aufguss:'wasser', 'Heißer Dampf':'sand', Schwitzbad:'gesang',
-  Seerosenduft:'licht', Klettenblatt:'laubwirbel', Lavaspritzer:'feuer', Kristallregen:'mond', Pilzkreis:'sand', Strudel:'wasser', Kerzenschein:'licht', Waldgericht:'wurzel', Irrfeuer:'feuer', Regenbogen:'gesang', 'Blattflügel':'fluegel', Eichensaat:'wurzel', Knoblauchzopf:'stink', Kettenblitz:'licht', Laternenei:'schild', Goldregen:'gold', Nordlicht:'mond',
+  Seerosenduft:'licht', Klettenblatt:'laubwirbel', Lavaspritzer:'feuer', Muschelregen:'mond', Pilzkreis:'sand', Strudel:'wasser', Kerzenschein:'licht', Waldgericht:'wurzel', Irrfeuer:'feuer', Regenbogen:'gesang', 'Blattflügel':'fluegel', Eichensaat:'wurzel', Knoblauchzopf:'stink', Kettenblitz:'licht', Laternenei:'schild', Goldregen:'gold', Nordlicht:'mond',
   Lichtertanz:'licht', Seelenlicht:'mond', 'Flügelschlag':'fluegel', 'Schnabelstoß':'schnabel', Quakchor:'gesang', Schlaflied:'schlaf', Blattsprung:'sprung', 'Blätterwirbel':'laubwirbel', Warnbauch:'schild', Giftspur:'gift', Wuchtsprung:'sprung', Schlammwelle:'wasser', Winterruhe:'schlaf', Pilzsporen:'sand', Teichgesang:'gesang', Irrgesang:'irr', Hausschutz:'schild', Herdfeuer:'feuer', Irrweg:'irr', Wurzelgriff:'wurzel', 'Doppelhüpfer':'sprung', Spritzer:'wasser', Weitsprung:'sprung', Sprungregen:'sprung', 'Dickes Fell':'schild', Wanderlied:'gesang', Stinkwolke:'stink', Eingraben:'sand', Flitzen:'wusch', 'Rückenwind':'laubwirbel', Eierschutz:'schild', Nachwuchs:'sprung', Schreckfarbe:'licht', 'Pfützenbad':'wasser', 'Blaues Leuchten':'licht', Moorlicht:'licht',
   Heulen:'heulen', Schweifwirbel:'wirbel', Biss:'biss', Erdwurf:'erdwurf', Prankenhieb:'pranke'};
 const kampflied = () => Musik.ort(K.u.some(x => x.boss) ? 'boss' : 'kampf');
-function kaempfe(g){
-  K = kampfNeu(st.team.map(id => ({...kaempfer(id), hp:hpVon(id)})), g, st.run.ladung, imFinstern() || inTiefmoor(), st.baum); K.rot = blut(); if(inKrone()) K.traenke = KAMPFTRANK.reduce((n,k) => n+inTasche(k), 0); lauf++; sperre = false; dran = null; ziel = lebt(K,false)[g.length === 3 ? 1 : 0];
-  zeige('kampf'); kampflied(); $('ansage').textContent = inKrone() ? g[0] === 'schwest' ? 'Der Mond geht aus. Zwei violette Augen schauen auf dich herab.' : 'Zwischen den Ästen krabbelt und summt es!' : g.includes('storch') ? 'Es klappert. Der Nebel teilt sich, und zwei sehr lange Beine bleiben vor dir stehen.' : g[0] === 'nebling' ? 'Der Nebel richtet sich auf und sucht nach einem Gesicht.' : inTief() ? {kwurm:'Der ganze Saal bebt. Aus dem Fels bohrt sich ein Wurm aus Kristall!', skoen:'In hundert Spiegeln bewegt sich etwas. Alle zeigen dieselbe Krone.', kassel:'Eine Assel aus Kristall! Schnell, bevor sie davonläuft!'}[g.find(id => ['kwurm','skoen','kassel'].includes(id))] || 'Zwischen den Kristallen raschelt es!' : K.u.some(x => x.boss) ? inMoor() ? st.run.portal ? 'Zwischen den Bäumen richtet sich etwas auf. Es hört nicht auf, sich aufzurichten.' : stuetz() ? ['„Hübsche Frösche“, sagt Binse. „Die behalten wir.“','„Ihr kommt genau richtig“, sagt Moder. „Es fehlt noch Fleisch.“','„Wir wussten, dass du kommst“, sagt Raune. Es klingt aus allen Richtungen.'][st.run.stuetz] : 'Ein grauer Schatten löst sich aus dem Nebel. Der Graureiher!' : g[0] === 'wolf' ? 'Aus dem Dunst schält sich ein riesiger Wolf. Sein Fell ist aus Schatten!' : imFinstern() ? K.u.some(x => x.boss) && 'Der Alte Fuchs schäumt vor Wut. Er ist verwundet und erkennt niemanden mehr!' : imBau() ? 'Der Dachs starrt dich mit glühenden Augen an.' : 'Der Alte Fuchs und seine Jungen versperren den Weg!' : inMoor() ? st.run.portal ? 'Der Boden hat Augen. Und Beine.' : 'Etwas taucht aus dem schwarzen Wasser auf!' : inWild() ? 'Da springt etwas aus dem Gebüsch!' : imFinstern() ? 'Violette Augen blitzen in der Dunkelheit!' : imBau() ? 'In der Dunkelheit wühlt etwas!' : 'Da krabbelt etwas im Unterholz!';
+function kaempfe(g, retten){
+  K = kampfNeu(st.team.map(id => ({...kaempfer(id), hp:hpVon(id)})), g, st.run.ladung, imFinstern() || inTiefmoor(), st.baum); K.rot = blut(); if(inHalle()) mitGast(K, st.run.er); if(retten){ const i = naechsteQuappe(); K.quappe = {herz:3, wer:i, b:quappenBild(i)}; } if(inKrone()) K.traenke = KAMPFTRANK.reduce((n,k) => n+inTasche(k), 0); lauf++; sperre = false; dran = null; ziel = lebt(K,false)[g.length === 3 && !retten ? 1 : 0];
+  zeige('kampf'); kampflied(); $('ansage').textContent = amHaus() ? 'Das Haus knarrt. Etwas mit viel zu langen Armen dreht den Kopf zu dir.' : inHalle() ? {rwels:'Ein Maul wie ein Scheunentor taucht aus dem Wasser auf!', raal:'Der Felsen bebt. Etwas legt sich darum!', uralt:'Das ganze Wasser hebt sich. Es ist kein Wasser. Es ist ein Rücken!'}[g.find(id => ['rwels','raal','uralt'].includes(id))] : inFluss() ? g[0] === 'hecht' ? 'Das Schilf teilt sich. Der Alte Hecht hat die Kaulquappe zuerst gesehen!' : retten ? 'Eine Kaulquappe! Und sie ist nicht allein.' : 'Unter der Wasseroberfläche ziehen Schatten vorbei!' : inKrone() ? g[0] === 'schwest' ? 'Der Mond geht aus. Zwei violette Augen schauen auf dich herab.' : 'Zwischen den Ästen krabbelt und summt es!' : g.includes('storch') ? 'Es klappert. Der Nebel teilt sich, und zwei sehr lange Beine bleiben vor dir stehen.' : g[0] === 'nebling' ? 'Der Nebel richtet sich auf und sucht nach einem Gesicht.' : inTief() ? {kwurm:'Der ganze Saal bebt. Aus dem Fels bohrt sich ein Wurm aus Kristall!', skoen:'In hundert Spiegeln bewegt sich etwas. Alle zeigen dieselbe Krone.', kassel:'Eine Assel aus Kristall! Schnell, bevor sie davonläuft!'}[g.find(id => ['kwurm','skoen','kassel'].includes(id))] || 'Zwischen den Kristallen raschelt es!' : K.u.some(x => x.boss) ? inMoor() ? st.run.portal ? 'Zwischen den Bäumen richtet sich etwas auf. Es hört nicht auf, sich aufzurichten.' : stuetz() ? ['„Hübsche Frösche“, sagt Binse. „Die behalten wir.“','„Ihr kommt genau richtig“, sagt Moder. „Es fehlt noch Fleisch.“','„Wir wussten, dass du kommst“, sagt Raune. Es klingt aus allen Richtungen.'][st.run.stuetz] : 'Ein grauer Schatten löst sich aus dem Nebel. Der Graureiher!' : g[0] === 'wolf' ? 'Aus dem Dunst schält sich ein riesiger Wolf. Sein Fell ist aus Schatten!' : imFinstern() ? K.u.some(x => x.boss) && 'Der Alte Fuchs schäumt vor Wut. Er ist verwundet und erkennt niemanden mehr!' : imBau() ? 'Der Dachs starrt dich mit glühenden Augen an.' : 'Der Alte Fuchs und seine Jungen versperren den Weg!' : inMoor() ? st.run.portal ? 'Der Boden hat Augen. Und Beine.' : 'Etwas taucht aus dem schwarzen Wasser auf!' : inWild() ? 'Da springt etwas aus dem Gebüsch!' : imFinstern() ? 'Violette Augen blitzen in der Dunkelheit!' : imBau() ? 'In der Dunkelheit wühlt etwas!' : 'Da krabbelt etwas im Unterholz!';
   malKampf(); ortZeigen(); schritt();
 }
 // Hintergrund so schieben, dass die Gegner auf dem Boden stehen und nicht davor schweben
-const ORT = [['Wurzelhöhle','#385740'],['Im Stamm','#6b4a3a'],['Fuchsbau','#6a4231'],['Erdgang','#432c24'],['Dachskammer','#4e3529'],['Wildnis','#557d46'],['Wildnis bei Nacht','#243f31'],['Kristallhöhle','#302b52'],['Kristallsaal','#302b52'],['Baumkrone','#4a3444']], UNTEN = ['Unter den Wurzeln','#2a1c36'];
+const ORT = [['Wurzelhöhle','#385740'],['Im Stamm','#6b4a3a'],['Fuchsbau','#6a4231'],['Erdgang','#432c24'],['Dachskammer','#4e3529'],['Wildnis','#557d46'],['Wildnis bei Nacht','#243f31'],['Kristallhöhle','#302b52'],['Kristallsaal','#302b52'],['Baumkrone','#4a3444'],['Vor dem Hexenhaus','#1f3a36'],['Verborgener Fluss','#34305a'],['Der geflutete Saal','#2a1c4a']], UNTEN = ['Unter den Wurzeln','#2a1c36'];
 function ortZeigen(){
-  const moor = inMoor(), e = st.run.e+1, tief = K.u.some(x => x.id === 'wolf'), fin = imFinstern(), tm = inTiefmoor(), n = tief ? 0 : inKrone() ? 9 : inTief() ? K.u.some(x => x.boss) ? 8 : 7 : inWild() ? nacht() ? 6 : 5 : fin ? e < 3 ? 0 : e < 9 ? 1 : 2 : imBau() ? e < 3 ? 3 : 4 : e < 2 ? 0 : e < 5 ? 1 : 2, S = $('kampf'), f = Math.max(S.clientWidth/390, S.clientHeight/630), bilder = [...$('gegner').querySelectorAll('.einheit>img')];
+  const moor = inMoor(), e = st.run.e+1, tief = K.u.some(x => x.id === 'wolf'), fin = imFinstern(), tm = inTiefmoor(), n = tief ? 0 : amHaus() ? 10 : inFluss() ? 11 : inHalle() ? 12 : inKrone() ? 9 : inTief() ? K.u.some(x => x.boss) ? 8 : 7 : inWild() ? nacht() ? 6 : 5 : fin ? e < 3 ? 0 : e < 9 ? 1 : 2 : imBau() ? e < 3 ? 3 : 4 : e < 2 ? 0 : e < 5 ? 1 : 2, S = $('kampf'), f = Math.max(S.clientWidth/390, S.clientHeight/630), bilder = [...$('gegner').querySelectorAll('.einheit>img')];
   const fuss = Math.max(...bilder.map(b => b.getBoundingClientRect().bottom)) - S.getBoundingClientRect().top;
   S.style.backgroundColor = st.run.portal ? '#240510' : moor ? MOORFARBE[tm || nacht() ? 'nacht' : 'tag'][tm ? 1 : wahn()][5] : ORT[n][1]; S.style.backgroundImage = `url("${st.run.portal ? jenseits() : moor ? moorbild(tm ? 1 : wahn(), tm || nacht()) : szene(n)}")`; S.style.backgroundSize = `${390*f}px ${630*f}px`; S.style.backgroundPosition = `50% ${Math.min(0, fuss - 236*f)}px`; S.classList.toggle('dunkel', imBau()); S.classList.toggle('finster', fin); $('kampfort').textContent = moor ? moorName() : tief ? UNTEN[0] : ORT[n][0];
 }
 async function spiele(ev, x){
   sperre = true; befehle();
   if(x) $('e'+x.i).classList.add('vor');
-  if(x && ev.some(v => v.t !== 'sagt' && v.t !== 'weg')){ if(x.frosch) quak(x.id, .6); else if(x.id !== 'dachs' && !ev.some(v => v.s === 'Heulen')) laut(x.id); }
+  if(x && ev.some(v => v.t !== 'sagt' && v.t !== 'weg')){ if(x.gast) laut('brumm'); else if(x.frosch || x.bann) quak(x.wer || x.id, .6); else if(x.id !== 'dachs' && !ev.some(v => v.s === 'Heulen')) laut(x.id); }
   for(const v of ev){
-    const u = K.u[v.auf], el = $('e'+v.auf);
+    if(v.t === 'zeichne'){ malKampf(); continue; }
+    if(v.t === 'quappe'){ malKampf(); laut(v.gut ? 'heil' : 'biss'); if(!v.gut) $('quappe').classList.add('wackel'); $('ansage').textContent = v.s; await warte(900); continue; }
+    const u = K.u[v.auf], el = $('e'+v.auf); if(v.t !== 'sagt' && !el) continue;
     const zahl = (t,gut) => el.insertAdjacentHTML('beforeend', `<span class="zahl ${gut?'gut':''}">${t}</span>`);
-    if(v.t === 'sagt'){ if(v.s.includes('Gift')) laut('gift'); if(v.s.includes('knurrt')) laut('dachs'); if(v.s.includes('brennt') || v.s.includes('Irrfeuer')) laut('feuer'); if(v.s.includes('Es donnert')) laut('grollen'); if(v.s.includes('Regenfass')) laut('wasser'); if(v.s.includes('Laternenei') || v.s.includes('Asche')) laut('schild'); $('ansage').textContent = v.s; await warte(420); continue; }
+    if(v.t === 'sagt'){ if(v.s.includes('Gift')) laut('gift'); if(v.s.includes('knurrt')) laut('dachs'); if(v.s.includes('brennt') || v.s.includes('Irrfeuer')) laut('feuer'); if(v.s.includes('Es donnert')) laut('grollen'); if(v.s.includes('Regenfass') || v.s.includes('Schilf')) laut('wasser'); if(v.s.includes('Hexenhaus')) laut('wumms'); if(v.s.includes('Laternenei') || v.s.includes('Asche')) laut('schild'); $('ansage').textContent = v.s; await warte(420); continue; }
     if(v.t === 'kann') laut(KANN[v.s]);
     if(v.t === 'treffer') laut(v.n > 9 ? 'wucht' : 'treffer');
     if(v.t === 'daneben') laut('wusch'); if(v.t === 'schild'){ laut('schild'); zahl('Schild!',1); }
@@ -1751,7 +1868,7 @@ async function spiele(ev, x){
     if(v.t === 'treffer'){ el.classList.add('wackel'); zahl('−'+v.n); if(!ev.some(q => q.t === 'kann' || q.t === 'sagt') && x) $('ansage').textContent = `${x.n} trifft ${u.n}.`; }
     if(v.t === 'daneben'){ zahl('Daneben!',1); $('ansage').textContent = v.s || `${u.n} weicht aus!`; }
     if(v.t === 'heil' && v.n) zahl('+'+v.n,1);
-    if(v.t === 'weg') $('ansage').textContent = u.frosch ? `${u.n} ist erschöpft.` : u.typ === 'beute' ? `Schwupp! ${u.n} wird verspeist.` : u.typ === 'schatten' ? 'Das Schattenwesen löst sich auf.' : u.id === 'spiegel' ? 'Der Spiegel zerbricht.' : `${u.n} trollt sich.`;
+    if(v.t === 'weg') $('ansage').textContent = u.frosch ? `${u.n} ist erschöpft.` : u.typ === 'beute' ? `Schwupp! ${u.n} wird verspeist.` : u.typ === 'schatten' ? 'Das Schattenwesen löst sich auf.' : u.id === 'spiegel' ? 'Der Spiegel zerbricht.' : `${u.n} trollt sich.`; if(v.t === 'weg' && u.bann) $('ansage').textContent = `${u.n} blinzelt. Die Augen sind wieder klar!`; if(v.t === 'weg' && u.gast) $('ansage').textContent = 'Er verliert den Halt!';
     if(v.t !== 'kann') await warte(v.t === 'weg' ? 520 : 330);
   }
   await warte(430); sperre = false;
@@ -1763,6 +1880,7 @@ async function schritt(){
     if(K.meldung.length){ malKampf(); await spiele(K.meldung.splice(0)); if(mein !== lauf) return; }
     if(!x) return kampfEnde();
     malKampf();
+    if(x.gast){ await warte(280); await spiele(froschZug(K, x, 'angriff', zufall(lebt(K,false).filter(g => !g.unten)) || lebt(K,false)[0]), x); if(mein !== lauf) return; continue; } // er kämpft von allein mit
     if(x.frosch){ $('ansage').textContent = `${x.n} ist dran.`; return; }
     await warte(280); await spiele(gegnerZug(K,x), x); if(mein !== lauf) return; if(K.geklaut){ K.geklaut = 0; const k = zufall(KAMPFTRANK.filter(inTasche)); if(k){ gibTrank(k,-1); st.run.pack[k]--; sichern(); } }
   }
@@ -1787,33 +1905,37 @@ function belebenFragen(){
   $('beleben').onclick = () => { ja = true; dlg.close(); };
 }
 function niederlage(){
+  const wo = st.run.ort;
   if(inTief() && K.u.some(x => x.boss)) H().licht = 0; // die Kristalle am Tor gehen nach jedem Kampf aus
   st.zaehl.schatten += K.u.filter(x => x.typ === 'schatten' && !x.hp).length;
   st.team.forEach(id => st.groggy[id] = Date.now() + ruhezeit(id, stern(id), st.altar)*(traegt('wermutschal') ? .75 : 1)*(ast(st.baum,'wurzel',8) ? .5 : 1)); st.run = null; besuchPruefen(true); sichern();
-  fenster(`<div class="blatt"><h2>Dein Team ist erschöpft</h2>${bild('hexe')}<p>Du trägst deine Frösche heim. Sie erholen sich ${String((st.altar > 3 ? 5 : 10)*(traegt('wermutschal') ? .75 : 1)*(ast(st.baum,'wurzel',8) ? .5 : 1)).replace('.',',')} Minuten am Altar, ein Heiltrank weckt sie sofort. Deine ganze Beute behältst du.</p><button class="haupt" data-a="zu">Zum Teich</button></div>`, teich);
+  fenster(`<div class="blatt"><h2>Dein Team ist erschöpft</h2>${bild('hexe')}<p>Du trägst deine Frösche heim. Sie erholen sich ${String((st.altar > 3 ? 5 : 10)*(traegt('wermutschal') ? .75 : 1)*(ast(st.baum,'wurzel',8) ? .5 : 1)).replace('.',',')} Minuten am Altar, ein Heiltrank weckt sie sofort. Deine ganze Beute behältst du.</p>${wo === 'halle' ? '<p>Er klammert sich noch immer an den Felsen. Er hält durch. Komm wieder.</p>' : wo === 'haus' ? '<p>Er lässt euch gehen. Er hängt noch immer am Haus und schaut euch nach.</p>' : ''}<button class="haupt" data-a="zu">Zum Teich</button></div>`, teich);
 }
 function kampfEnde(){
   dran = null; malKampf(); const r = st.run, boss = K.u.some(x => x.boss); Musik.ort('ende'); laut(ende(K) === 'niederlage' ? 'niederlage' : 'lohn');
   if(ende(K) === 'niederlage'){
-    if(st.altar > 2 && !r.belebt) return belebenFragen();
+    if(st.altar > 2 && !r.belebt && !lebt(K,true).some(x => !x.gast)) return belebenFragen();
     return niederlage();
   }
   r.ladung = K.ladung;
   const waerme = (st.team.includes('domowoi') && stern('domowoi') > 4 ? (stern('domowoi') > 5 ? 6 : 3) : 0) + (ast(st.baum,'quelle',3) ? 3 : 0) + (ast(st.baum,'quelle',6) ? 3 : 0);
-  K.u.filter(x => x.frosch).forEach(x => r.hp[x.id] = Math.min(x.max, inWild() ? Math.max(1,x.hp)+waerme : Math.max(x.hp, Math.round(x.max*.3))+4+waerme)); // in der Wildnis gibt es keine Verschnaufpause
+  K.u.filter(x => x.frosch && !x.gast).forEach(x => r.hp[x.id] = Math.min(x.max, inWild() ? Math.max(1,x.hp)+waerme : Math.max(x.hp, Math.round(x.max*.3))+4+waerme)); // in der Wildnis gibt es keine Verschnaufpause
   st.zaehl.schatten += K.u.filter(x => x.typ === 'schatten').length; st.zaehl.kaempfe++;
   const neugier = (st.team.includes('teich') && stern('teich') > 4 && st.zaehl.kaempfe % (stern('teich') > 5 ? 2 : 4) === 0 ? 6 : 0) + (st.team.includes('polos') && stern('polos') > 4 ? (stern('polos')-4)*5 : 0);
   const faeden = K.u.filter(x => x.typ === 'schatten' && Math.random() < .6).length, schubin = st.team.includes('schubin') && Math.random() < (stern('schubin')-4)*.25 ? [`${finde('splitter',1)} aus Schubins Tasche`] : [], reste = [...(faeden ? [finde('faden', faeden)] : []), ...(inTief() && !boss ? tiefBeute() : []), ...schubin], faden = reste.length ? `<p>Zurück bleibt: ${reihung(reste)}.</p>` : '', blatt = K.u.some(x => x.id === 'kassel' && !x.weg) ? seitenFund(.5) : '', weg = K.u.some(x => x.weg) ? '<p>Die Kristallassel ist euch entwischt. Beim nächsten Mal vielleicht.</p>' : '';
   let gluecks = ''; if(boss && st.wirkt.glueck){ delete st.wirkt.glueck; st.kristall++; gluecks = `<p class="fund">${bild('kristall')} Dein Glückstrank wirkt: ein <b>Magiekristall</b> extra!</p>`; }
   if(boss && ast(st.baum,'mond',8) && Math.random() < .25){ st.kristall++; gluecks += `<p class="fund">${bild('kristall')} Der Mondsegen lässt noch einen <b>Magiekristall</b> da!</p>`; }
   const dieb = K.u.some(x => x.id === 'geist') ? 12 : 0; if(dieb) st.staub += dieb;
-  const s = Math.round((boss ? inTiefmoor() ? 60 : inKrone() ? 75 : inMoor() ? 70 : 45 : 7 + K.u.filter(x => !x.frosch).length*2)*(inTief() || inWild() && nacht() ? 1.5 : beuteMal())) + neugier + K.staub + (ast(st.baum,'mond',6) ? 6 : 0); st.staub += s;
+  const s = Math.round((boss ? inFluss() ? 50 : amHaus() ? 80 : inTiefmoor() ? 60 : inKrone() ? 75 : inMoor() ? 70 : 45 : 7 + K.u.filter(x => !x.frosch).length*2)*(inTief() || inWild() && nacht() ? 1.5 : beuteMal()*irrMal())) + neugier + K.staub + (ast(st.baum,'mond',6) ? 6 : 0); st.staub += s;
+  if(inFluss()) return flussSieg(s, gluecks, faden, boss);
   if(!boss){
     const befreit = K.u.some(x => x.typ === 'schatten') && Math.random() < .3 ? inTiefmoor() && Math.random() < .5 ? zufall(MOORART) : eichenfrosch() : null; if(befreit && !tobt()) st.moor.macht = Math.max(0, st.moor.macht-1); // jede Rettung nimmt den Muhmen etwas weg
     return befreit ? begegnung(befreit, `Aus dem Schatten hüpft ein verfluchter Frosch! ${fange(befreit)} Dazu bekommst du ${s} Magiestaub.${reste.length ? ` Außerdem hebst du auf: ${reihung(reste)}.` : ''}`, weiterGehen)
       : fenster(`<div class="blatt"><h2>Geschafft!</h2>${froschBild(st.team[0])}<p>Du findest ${s} Magiestaub.${inWild() ? '' : ' Deine Frösche verschnaufen kurz.'}</p>${dieb ? `<p>Der Sumpfgeist lässt seine Beute fallen: ${dieb} Magiestaub extra.</p>` : ''}${faden}${blatt}${weg}<button class="haupt" data-a="zu">Weiter</button></div>`, weiterGehen);
   }
   if(inTief()) return tiefSieg(s, gluecks);
+  if(amHaus()) return hausSieg(s, gluecks);
+  if(inHalle()) return halleSieg(s, gluecks);
   if(K.u.some(x => x.id === 'wolf')) return wolfSieg(s, gluecks);
   if(inKrone()) return schwesterSieg(s, gluecks);
   if(K.u.some(x => x.id === 'nebling')) return neblingSieg(s, gluecks);
@@ -1973,7 +2095,60 @@ let werkKat = 'garten'; const baubar = f => KATEGORIE[f].k.filter(k => WARE[k].b
 function werkstatt(text='', f){
   const kats = Object.keys(KATEGORIE).filter(f => baubar(f).length && (f !== 'weihnacht' || istDezember())); if(kats.includes(f)) werkKat = f; if(!kats.includes(werkKat)) werkKat = 'garten';
   const auf = katOffen(werkKat), karte = k => WARE[k].tief && !st.hoehle.da ? WARE[k].umriss ? `<div class="ware umriss">${bild(k)}<span>Etwas Besonderes<small>${WARE[k].umriss}</small></span></div>` : '' : `<button class="ware" data-a="zimmere" data-id="${k}" ${kannBauen(k) ? '' : 'disabled'}>${bild(k)}<span>${WARE[k].n}<small>${zuViele(k) ? `Mehr als ${WARE[k].max} ${WARE[k].max > 1 ? 'gibt' : 'braucht'} es nicht.` : WARE[k].txt}${st.lager[k] ? ` ${st.lager[k]} im Lager.` : ''}</small>${WARE[k].mat ? `<span class="zts">${zeigeZutaten(WARE[k].mat)}</span>` : ''}</span><b>${mal(WARE[k].bretter,'Brett','Bretter')}${WARE[k].staub ? `<br>${WARE[k].staub} Staub` : ''}</b></button>`;
-  fenster(kopf('Werkstatt') + `<p role="status">${text || `Du hast ${mal(st.bretter,'Brett','Bretter')}. Mehr bekommst du aus Baumstümpfen.`}</p><div class="kats">${kats.map(f => `<button data-a="werkkat" data-id="${f}" aria-pressed="${f === werkKat}" class="${katOffen(f) ? '' : 'zu'}">${katOffen(f) ? KATEGORIE[f].n : '? ? ?'}</button>`).join('')}</div>${werkKat === 'weihnacht' ? '<p>Diese Stücke gibt es nur bis zum 31. Dezember. Was du baust, bleibt für immer bei dir.</p>' : ''}<div class="liste">${auf ? baubar(werkKat).map(karte).join('') : `<p>Diese Baupläne kennst du noch nicht. ${KATEGORIE[werkKat].zu}</p>`}</div><button data-a="haus">Zurück in die Stube</button>`, teich);
+  fenster(kopf('Werkstatt') + `<p role="status">${text || `Du hast ${mal(st.bretter,'Brett','Bretter')}. Mehr bekommst du aus Baumstümpfen.`}</p><div class="kats">${kats.map(f => `<button data-a="werkkat" data-id="${f}" aria-pressed="${f === werkKat}" class="${katOffen(f) ? '' : 'zu'}">${katOffen(f) ? KATEGORIE[f].n : '? ? ?'}</button>`).join('')}</div>${st.klotz || Object.keys(FIGUR).some(k => figurAn(k) || besitzt(FIGUR[k].w)) ? `<button class="ware ${st.klotz ? 'haupt' : ''}" data-a="schnitzbank">${bild('klotz')}<span>Schnitzbank<small>${figurZeit() || 'Aus einem Klotz wird eine Figur mit Wirkung.'}</small></span><b>${mal(st.klotz,'Klotz','Klötze')}</b></button>` : ''}${werkKat === 'weihnacht' ? '<p>Diese Stücke gibt es nur bis zum 31. Dezember. Was du baust, bleibt für immer bei dir.</p>' : ''}<div class="liste">${auf ? baubar(werkKat).map(karte).join('') : `<p>Diese Baupläne kennst du noch nicht. ${KATEGORIE[werkKat].zu}</p>`}</div><button data-a="haus">Zurück in die Stube</button>`, teich);
+}
+/* ---------- Schnitzen ---------- Umriss mit dem Finger nachfahren. Je genauer, desto länger wirkt die Figur */
+const figurZeit = () => Object.keys(FIGUR).filter(figurAn).map(k => k === 'muhme' ? 'Muhmenfigur: für den nächsten Moorausflug bereit' : `${WARE[FIGUR[k].w].n}: noch ${dauer(Math.ceil((st.figur[k]-Date.now())/6e4))}`).join(', ');
+/* Was gerade wirkt, als kleine Uhren oben am Bildrand: Figuren und Blutmond laufen ab, Tränke und die Muhmenfigur gelten einmal */
+const uhrzeit = ms => { const s = Math.max(0, Math.ceil(ms/1000)), z = n => String(n).padStart(2,'0'); return s >= 3600 ? `${Math.floor(s/3600)}:${z(Math.floor(s/60)%60)}:${z(s%60)}` : `${Math.floor(s/60)}:${z(s%60)}`; };
+const wirktGerade = () => [
+  ...(blut() ? [['blutmond', (1-uhr(spielzeit()).p)*SPIELTAG, 'Blutmond: Seltene Frösche kommen doppelt so oft, und Pflanzen wachsen viel schneller. Jeder Handel im Moor zählt doppelt.']] : []),
+  ...Object.keys(FIGUR).filter(figurAn).map(k => [FIGUR[k].w, k === 'muhme' ? 0 : st.figur[k]-Date.now(), `${WARE[FIGUR[k].w].n}: ${FIGUR[k].t}`]),
+  ...Object.keys(TRANK).filter(k => st.wirkt[k]).map(k => ['t_'+k, 0, `${TRANK[k].n}: ${TRANK[k].txt}`])];
+let buffZeichen = '';
+function buffs(){
+  const B = $('buffs'), a = ['teich','wild','karte'].includes(bild1) && !bauen && st.tut >= FERTIG ? wirktGerade() : [], key = bild1+a.map(x => x[0]); B.hidden = !a.length;
+  if(key !== buffZeichen){ buffZeichen = key; B.className = bild1; B.innerHTML = a.map(([b,ms],i) => `<button data-a="buff" data-id="${i}">${bild(b)}<b></b></button>`).join(''); }
+  a.forEach(([,ms,t],i) => { const X = B.children[i], u = ms ? uhrzeit(ms) : '1×'; if(X.lastChild.textContent !== u) X.lastChild.textContent = u; X.setAttribute('aria-label', t); });
+}
+setInterval(buffs, 1000);
+function schnitzbank(){
+  fenster(kopf('Schnitzbank') + `<p role="status">Du hast ${mal(st.klotz,'Schnitzklotz','Schnitzklötze')}. Mit Glück steckt einer in einem Baumstumpf.</p>${figurZeit() ? `<p><b>Wirkt gerade.</b> ${figurZeit()}</p>` : ''}<div class="liste">${Object.entries(FIGUR).filter(([,F]) => !F.moor || st.moor.pfad).map(([k,F]) => `<button class="ware" data-a="schnitze" data-id="${k}" ${st.klotz ? '' : 'disabled'}>${bild(F.w)}<span>${WARE[F.w].n}<small>${F.t}${F.moor ? '' : ' Wirkt 40 bis 60 Minuten.'}</small></span><b>1 Klotz</b></button>`).join('')}</div><p>Danach stellst du die Figur als Deko an den Teich.</p><button data-a="werkstatt">Zurück</button>`, teich);
+}
+async function schnitze(k){
+  const F = FIGUR[k]; if(!F || st.klotz < 1 || F.moor && !st.moor.pfad) return; danach = null; dlg.close();
+  const m = await mini({}, `${WARE[F.w].n} schnitzen`, 'Fahre mit dem Finger die gestrichelte Linie nach. Schön langsam, dann wird sie genauer.', [F.w]); if(!m) return;
+  const {b,hoch,g,I} = m, G = Math.min(b*.8, hoch*.78), x0 = (b-G)/2, y0 = (hoch-G)/2, E = document.createElementNS('http://www.w3.org/2000/svg','path'); E.setAttribute('d', F.d);
+  const N = 140, L = E.getTotalLength(), P = Array.from({length:N}, (_,i) => { const q = E.getPointAtLength(L*i/N); return {x:x0+q.x/100*G, y:y0+q.y/100*G, da:0}; }), NAH = 24; let alt = null, gut = 0, weg = 0, still = 0, spaene = [], fertig = 0;
+  m.stand = () => ({P, gut, weg, fertig});
+  const linie = (von, bis, zu) => { g.moveTo(P[von].x, P[von].y); for(let i=von+1;i<=bis;i++) g.lineTo(P[i%N].x, P[i%N].y); if(zu) g.closePath(); };
+  m.tick = dt => {
+    const f = m.finger; still = Math.max(0, still-dt);
+    if(f && !fertig){
+      const a = alt || f, s = Math.max(1, Math.ceil(Math.hypot(f.x-a.x,f.y-a.y)/6)); // auch bei schnellen Zügen keine Lücken
+      for(let i=1;i<=s;i++){ const x = a.x+(f.x-a.x)*i/s, y = a.y+(f.y-a.y)*i/s, d = P.map(q => Math.hypot(q.x-x,q.y-y)), nah = Math.min(...d), w = alt ? Math.hypot(f.x-a.x,f.y-a.y)/s : 0;
+        if(nah < NAH) P.forEach((q,j) => { if(d[j] < NAH*.8) q.da = 1; }); weg += w; gut += w*(nah < 9 ? 1 : nah < NAH ? 1-(nah-9)/(NAH-9)*.7 : 0);
+        if(w && nah < NAH && Math.random() < .5) spaene.push({x, y, vx:(Math.random()-.5)*160, vy:-60-Math.random()*120, t:.7, w:Math.random()*6}); }
+      if(alt && Math.hypot(f.x-a.x,f.y-a.y) > 1 && !still){ still = .26; laut('schael'); }
+    }
+    alt = f && {...f}; const da = P.filter(q => q.da).length/N;
+    if(!fertig && da > .97){ fertig = .001; klang(); $('mtext').textContent = 'Fertig! Der Rest vom Klotz fällt ab.'; }
+    if(fertig && (fertig += dt) > 1.7 && !m.aus){ m.aus = true; return figurFertig(k, weg ? gut/weg : 0); }
+    spaene.forEach(q => { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += 500*dt; }); spaene = spaene.filter(q => q.t > 0);
+    g.fillStyle = '#4a3a63'; g.fillRect(0,0,b,hoch); g.fillStyle = '#7a5236'; g.fillRect(0,y0+G*.94,b,hoch); strich(g,'#2c2140',4,() => { g.moveTo(0,y0+G*.94); g.lineTo(b,y0+G*.94); });
+    const k2 = Math.min(1, fertig*1.4), r = G*.06; g.save(); g.globalAlpha = 1-k2; g.translate(0, k2*k2*60); g.fillStyle = '#c99a68'; g.lineJoin = 'round'; strich(g,'#2c2140',5,() => { g.rect(x0-r,y0-r,G+2*r,G+2*r); g.fill(); });
+    for(let i=0;i<7;i++) strich(g,'#a8784f',2.4,() => { const x = x0+G*(i+.5)/7; g.moveTo(x,y0-r+8); g.quadraticCurveTo(x+(i%2 ? 9 : -9),y0+G*.5,x,y0+G+r-8); });
+    g.lineCap = 'round'; g.setLineDash([3,11]); strich(g,'#2c2140',5,() => linie(0,N,true)); g.setLineDash([]);
+    for(const [w,c] of [[15,'#5f3f33'],[8,'#f0d2a4']]) strich(g,c,w,() => { for(let i=0;i<N;i++) if(P[i].da && P[(i+1)%N].da) linie(i,i+1); });
+    g.restore(); if(k2){ g.globalAlpha = k2; g.drawImage(I[F.w], x0-G*.02, y0-G*.02, G*1.04, G*1.04*68/66); g.globalAlpha = 1; }
+    g.fillStyle = '#f0d2a4'; spaene.forEach(q => { g.save(); g.translate(q.x,q.y); g.rotate(q.w+q.t*9); g.fillRect(-6,-2,12,4); g.restore(); });
+    $('mstand').textContent = `${Math.min(100, Math.round(da/.97*100))} % geschnitzt${weg > 40 ? `, Genauigkeit ${Math.round(gut/weg*100)} %` : ''}`;
+  };
+}
+function figurFertig(k, genau){
+  M = null; const F = FIGUR[k], min = 40+Math.round(20*Math.min(1, Math.max(0,genau))); if(st.klotz < 1) return teich(); st.klotz--; st.lager[F.w] = (st.lager[F.w]||0)+1;
+  if(k === 'muhme') st.figur.muhme++; else st.figur[k] = Math.max(Date.now(), st.figur[k])+min*6e4; sichern(); if(k === 'muhme') laut('macht');
+  fenster(`<div class="blatt"><h2>${WARE[F.w].n}</h2>${bild(F.w)}<p>${genau > .85 ? 'Jeder Schnitt sitzt. Die Hexe pustet stolz die Späne weg.' : genau > .6 ? 'Ein bisschen krumm, aber mit viel Gefühl geschnitzt.' : 'Ziemlich schief. Gerade das macht sie besonders.'}</p><p>${F.t}</p>${k === 'muhme' ? '' : `<p>Sie wirkt <b>${mal(min,'Minute','Minuten')}</b> lang.</p>`}<p>Die Figur liegt jetzt in deinem Lager.</p><button class="haupt" data-a="zu">Schön!</button></div>`, teich);
 }
 function zimmere(k){ const n = WARE[k]?.bretter; if(!n || !kannBauen(k) || !katOffen(WARE[k].kat) || WARE[k].tief && !st.hoehle.da) return; st.bretter -= n; st.staub -= WARE[k].staub || 0; for(const z in WARE[k].mat) st.ing[z] -= WARE[k].mat[z]; st.lager[k] = (st.lager[k]||0)+1; sichern(); klang(); werkstatt(`${WARE[k].n} ist fertig und liegt im Lager. Du hast noch ${mal(st.bretter,'Brett','Bretter')}.`); }
 
@@ -2063,7 +2238,7 @@ const beetSchluessel = () => beete().map(beetStufe).join('');
 const ernteBild = d => { const S = beetStand(d.saat, !!st.moor.pfad); return S.art || zbild(d.saat.a); };
 function beetBau(d){
   const n = beetStufe(d), b = [null,'spross','staude'][n] || n && ernteBild(d);
-  return `<button class="deko zst beet s${n}" data-c="${d.c}" data-a="${bauen?'':'beet'}" data-id="${d.c}" aria-label="Hochbeet, ${['leer','etwas keimt','etwas wächst','bereit zur Ernte'][n]}" style="${pos(d.c,.98,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri('beet')}" alt="">${n ? (n > 2 && !(d.saat.b && d.saat.b !== d.saat.a) ? [22,50,78] : n > 2 ? [50] : [26,72]).map(x => `<img class="saat" src="${bildUri(b)}" alt="" style="left:${x}%">`).join('') : ''}${n > 2 ? '<i class="punkt"></i>' : ''}</button>`;
+  return `<button class="deko zst beet s${n}" data-c="${d.c}" data-a="${bauen?'':'beet'}" data-id="${d.c}" aria-label="Hochbeet, ${['leer','etwas keimt','etwas wächst','bereit zur Ernte'][n]}" style="${pos(d.c,.98,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="">${n ? (n > 2 && !(d.saat.b && d.saat.b !== d.saat.a) ? [22,50,78] : n > 2 ? [50] : [26,72]).map(x => `<img class="saat" src="${bildUri(b)}" alt="" style="left:${d.s > 2 ? 50+(x-50)*.45 : x}%">`).join('') : ''}${n > 2 ? '<i class="punkt"></i>' : ''}</button>`;
 }
 const kenntPflanze = k => st.kbuch[k] || st.kbuch[k+'r'];
 function beetTippen(c){ const d = st.put.find(x => x.id === 'beet' && x.c === +c); if(!d) return; beetNr = d.c; if(beetReif(d)) return ernteBeet(d); saat = []; beetBlatt(); }
@@ -2107,7 +2282,7 @@ function gastOrt(){ const G = $('gast'); if(G) G.style.left = `calc(${hausOrt*10
 // Wer sich noch nicht getraut hat: abends die Katze, am Tag der Rabe, wenn etwas glitzert
 const gastDa = () => st.tut < FERTIG || st.frogs.length < 4 ? '' : nacht() ? st.tiere.da.katze ? '' : 'katze' : !st.tiere.da.rabe && st.put.some(d => LOCKT.includes(d.id)) ? 'rabe' : '';
 function tierZeigen(){
-  const T = st.tiere, X = $('tier'), G = $('gast'), a = T.wer, g = gastDa(); X.hidden = !a; $('schlaefer').innerHTML = tierArten().filter(x => x !== a).map(x => `<img src="${tierBild(x, true, T.kost[x])}" alt="">`).join('');
+  const T = st.tiere, X = $('tier'), G = $('gast'), a = T.wer, g = gastDa(); X.hidden = !a; $('schlaefer').innerHTML = tierArten().filter(x => x !== a).map(x => `<span class="${x}"><i>${bild('arm')}</i><img src="${tierBild(x, true, T.kost[x])}" alt=""></span>`).join('');
   if(a){ X.innerHTML = `<img src="${tierBild(a, tierRuht(), T.kost[a])}" alt="">${T.fund ? '<b>!</b>' : ''}${tierRuht() && !T.fund ? '<i>z z z</i>' : ''}`; X.dataset.art = a; X.setAttribute('aria-label', `${T.name[a]}${T.fund ? ' hat etwas für dich' : ' streicheln'}`); if(!X.classList.contains('geht')){ X.style.transition = 'none'; X.style.left = tierLinks()+'px'; } }
   G.hidden = !g; if(g){ G.dataset.a = 'gast'; G.dataset.id = g; G.setAttribute('aria-label', g === 'katze' ? 'Eine fremde Katze' : 'Ein fremder Rabe'); G.innerHTML = `<img src="${tierBild(g)}" alt="">`; gastOrt(); }
 }
@@ -2157,19 +2332,20 @@ const schrankWer = wer => tierArten().length ? `<div class="kats"><button data-a
 const hatZ = z => Object.entries(z).every(([k,n]) => st.ing[k] >= n);
 function tierSchrank(a){
   Q = null; if(st.tiere.da[a]) tierDran = a; a = st.tiere.da[tierDran] ? tierDran : tierArten()[0]; if(!a) return schrank(); tierDran = a; const T = st.tiere, y = dlg.open ? dlg.scrollTop : 0;
-  fenster(kopf('Kleiderschrank') + schrankWer(a) + `<div class="blatt"><img src="${tierBild(a, false, T.kost[a])}" alt="${T.name[a]}"></div><div class="liste">${T.kost[a] ? '<button class="ware" data-a="kostuem" data-id=""><span></span><span>Ohne Kostüm<small>So, wie es gewachsen ist</small></span><b>Ausziehen</b></button>' : ''}${Object.keys(TIERKLEID).filter(k => T.schrank.includes(k) || !TIERKLEID[k].wn || istDezember()).map(k => { const da = T.schrank.includes(k), an = T.kost[a] === k; return `<button class="ware" data-a="kostuem" data-id="${k}" aria-pressed="${an}" ${da || hatZ(TIERKLEID[k].z) ? '' : 'disabled'}><img src="${kostuemUri(k)}" alt=""><span>${TIERKLEID[k].n}${da ? '<small>Passt allen Tieren</small>' : `<span class="zts">${zeigeZutaten(TIERKLEID[k].z)}</span>${TIERKLEID[k].wn ? '<small>Nur bis zum 31. Dezember</small>' : ''}`}</span><b>${an ? 'An' : da ? 'Anziehen' : 'Nähen'}</b></button>`; }).join('')}</div>`, teich);
+  fenster(kopf('Kleiderschrank') + schrankWer(a) + `<div class="blatt"><img src="${tierBild(a, false, T.kost[a])}" alt="${T.name[a]}"></div><p>Am Kopf, am Hals und auf dem Rücken ist je ein Platz.</p><div class="liste">${T.kost[a] ? '<button class="ware" data-a="kostuem" data-id=""><span></span><span>Ganz ohne Kostüm<small>So, wie es gewachsen ist</small></span><b>Ausziehen</b></button>' : ''}${Object.keys(TIERKLEID).filter(k => T.schrank.includes(k) || !TIERKLEID[k].wn || istDezember()).map(k => { const da = T.schrank.includes(k), an = T.kost[a]?.[TIERKLEID[k].s] === k; return `<button class="ware" data-a="kostuem" data-id="${k}" aria-pressed="${an}" ${da || hatZ(TIERKLEID[k].z) ? '' : 'disabled'}><img src="${kostuemUri(k)}" alt=""><span>${TIERKLEID[k].n}${da ? `<small>${TIERPLATZ[TIERKLEID[k].s]}, passt allen Tieren</small>` : `<span class="zts">${zeigeZutaten(TIERKLEID[k].z)}</span>${TIERKLEID[k].wn ? '<small>Nur bis zum 31. Dezember</small>' : ''}`}</span><b>${an ? 'Ausziehen' : da ? 'Anziehen' : 'Nähen'}</b></button>`; }).join('')}</div>`, teich);
   dlg.scrollTop = y;
 }
 function kostuem(k){
   const T = st.tiere, a = tierDran; if(!T.da[a]) return;
   if(!k){ delete T.kost[a]; sichern(); return tierSchrank(a); } const K = TIERKLEID[k]; if(!K) return;
   if(!T.schrank.includes(k)){ if(!hatZ(K.z) || K.wn && !istDezember()) return; return beginne(`${K.n} nähen`, 'tierschrank', [...handgriffe(K.z).slice(0,2), naehNaht], kostuemFertig, k); }
-  T.kost[a] = k; sichern(); laut(TIER[a].laut); tierSchrank(a);
+  const W = T.kost[a] ??= {}; if(W[K.s] === k) delete W[K.s]; else W[K.s] = k; if(!Object.keys(W).length) delete T.kost[a];
+  sichern(); laut(TIER[a].laut); tierSchrank(a);
 }
 function kostuemFertig(){
   const k = Q.id, K = TIERKLEID[k], T = st.tiere, a = tierDran; Q = null; if(T.schrank.includes(k) || !hatZ(K.z)) return tierSchrank(a);
-  for(const z in K.z) st.ing[z] -= K.z[z]; T.schrank.push(k); T.kost[a] = k; sichern(); klang(); setTimeout(() => laut(TIER[a].laut), 500);
-  fenster(`<div class="blatt"><h2>${K.n}</h2><img src="${tierBild(a,false,k)}" alt=""><p>Fertig! ${T.name[a]} dreht sich einmal im Kreis und ist sichtlich stolz.</p><p>Das Kostüm passt allen deinen Tieren.</p><div class="reihe"><button class="w" data-a="tierschrank">Zum Kleiderschrank</button><button class="haupt w" data-a="zu">Fertig</button></div></div>`, teich);
+  for(const z in K.z) st.ing[z] -= K.z[z]; T.schrank.push(k); (T.kost[a] ??= {})[K.s] = k; sichern(); klang(); setTimeout(() => laut(TIER[a].laut), 500);
+  fenster(`<div class="blatt"><h2>${K.n}</h2><img src="${tierBild(a,false,T.kost[a])}" alt=""><p>Fertig! ${T.name[a]} dreht sich einmal im Kreis und ist sichtlich stolz.</p><p>Das Kostüm passt allen deinen Tieren.</p><div class="reihe"><button class="w" data-a="tierschrank">Zum Kleiderschrank</button><button class="haupt w" data-a="zu">Fertig</button></div></div>`, teich);
 }
 
 /* ---------- Teleskop, Sternschnuppen und Sternenbuch ---------- */
@@ -2316,17 +2492,18 @@ async function spielFels(h){
 function stumpfEnde(h, top, bau){
   M = null; const stufe = hoehenStufe(top), B = stumpfBeute(stufe), neu = Math.floor(top/METERPX) > METER(), alt = st.rekord; st.rekord = Math.max(st.rekord, Math.floor(top)); B.bretter += traegt('harzstab')+(ast(st.baum,'bluete',6) ? 2 : 0); st.bretter += B.bretter; st.staub += B.staub;
   const fund = [`${B.bretter} Bretter`, ...Object.entries(B.ing).map(([k,n]) => finde(k,n)), ...(B.staub ? [`${B.staub} Magiestaub`] : [])]; let extra = ''; if(B.deko){ const d = zufall(DEKOWARE.filter(k => WARE[k].stufe === 2)); st.lager[d] = (st.lager[d]||0)+1; extra = `<p class="fund">${bild(d)} Ganz oben hing etwas: <b>${WARE[d].n}</b>!</p>`; }
+  if(++st.klotzpech >= KLOTZPECH || Math.random() < KLOTZGLUECK){ st.klotzpech = 0; st.klotz++; extra += `<p class="fund">${bild('klotz')} Tief im Holz steckt ein makelloser <b>Schnitzklotz</b>. In der Werkstatt machst du daraus eine Figur.</p>`; }
   raeume(h); const wild = inWild(); if(bau) (wild ? st.wild : st).hind.push({a:'bau', c:h.c, bis:wild ? (HEUTE()+1)*SPIELTAG-st.versatz : Date.now()+STD}); sichern();
   fenster(`<div class="blatt"><h2>${bau ? 'Der Boden gibt nach!' : 'Der Stumpf zerspringt'}</h2>${bild(bau ? 'h_bau' : 'holz')}${top ? `<p>Höhe: <b>${Math.floor(top/METERPX)} Meter</b>${stufe ? `, ${HOEHENNAME[stufe-1]}` : ''}. ${neu ? alt ? 'Neuer Rekord!' : 'Dein erster Rekord!' : `Dein Rekord: ${METER()} Meter.`}</p>` : ''}<p>Du sammelst ein: ${fund.slice(0,-1).join(', ')} und ${fund.at(-1)}.</p>${extra}${bau ? '<p>Unter den Wurzeln liegt ein <b>Dachsbau</b>. Er bleibt '+(wild ? 'bis zum Morgen' : 'eine Stunde')+' offen, wenn du dich hineintraust.</p>' : ''}<button class="haupt" data-a="zu">Weiter</button></div>`, nachSpiel);
 }
 async function spielStumpf(h){
-  const m = await mini(h, 'Baumstumpf zerschmettern', 'Zieh den Frosch nach links und rechts. Weiter oben tragen dich fallende Blätter, und morsche Äste stürzen herab.', [formName('see'),'h_stumpf'], () => stumpfEnde(h, 0, false)); if(!m) return;
+  const m = await mini(h, 'Baumstumpf zerschmettern', 'Zieh den Frosch nach links und rechts. Weiter oben tragen dich fallende Blätter, und morsche Äste stürzen herab.', [formName('see'),'h_stumpf','er_klebt'], () => stumpfEnde(h, 0, false)); if(!m) return;
   const {b,hoch,g,I} = m, G = 1700, V = 790, BODEN = 44, stamm = 30;
-  let x = b/2, y = BODEN, vy = V, cam = 0, top = 0, rettung = bonus('see'), phase = 'hoch', wackel = 0, kraft = 0, nach = 0, zielX = b/2, hoechst = 120, seite = 1, aeste = [], brocken = [], naechster = 1.2, benommen = 0, luecke = 80, nachBlatt = true, stufe = 0, beute = 0, zeigBeute = 0; const rekord = st.rekord;
+  let x = b/2, y = BODEN, vy = V, cam = 0, top = 0, rettung = bonus('see'), phase = 'hoch', wackel = 0, kraft = 0, nach = 0, zielX = b/2, hoechst = 120, seite = 1, aeste = [], brocken = [], naechster = 1.2, benommen = 0, luecke = 80, nachBlatt = true, stufe = 0, beute = 0, zeigBeute = 0, pilzWort = 0; const rekord = st.rekord;
   // Ab BLATTAB ersetzen langsam fallende Blätter manche Äste, ab BROCKENAB stürzen morsche Äste herab: immer öfter und immer schneller
   const BLATTAB = 1200, BROCKENAB = 1800, BLATTWEG = 300;
   const blaetter = () => { const lo = hoechst-luecke+20, mitte = b/2+(Math.random()-.5)*b*.3, v = 38+Math.min(45, hoechst/160); for(let i=0;i<3;i++) aeste.push({blatt:true, lo, hi:lo+BLATTWEG, y:lo+30+i*BLATTWEG/3, vor:0, v, mitte:mitte+(i-1)*b*.14, x:mitte, w:Math.max(24, 36-hoechst/500), ph:Math.random()*6, f:['#d98c3a','#c9653f','#e2b04a'][i], bruch:0}); hoechst = lo+BLATTWEG+30; };
-  const wachse = () => { while(hoechst < cam+hoch*1.6){ if(hoechst > BLATTAB && !nachBlatt && Math.random() < Math.min(.6, .4+hoechst/20000)){ blaetter(); nachBlatt = true; continue; } nachBlatt = hoechst < BLATTAB; const s = Math.min(1, hoechst/6000); aeste.push({y:hoechst, s:seite, len:b*(.46-.24*s)*(.86+Math.random()*.28), bruch:0}); if(Math.random() < .82) seite = -seite; luecke = 78+Math.min(72, hoechst/42)+Math.random()*10; hoechst += luecke; } aeste = aeste.filter(a => (a.blatt ? a.hi : a.y) > cam-120 || phase !== 'hoch'); };
+  const wachse = () => { while(hoechst < cam+hoch*1.6){ if(hoechst > BLATTAB && !nachBlatt && Math.random() < Math.min(.6, .4+hoechst/20000)){ blaetter(); nachBlatt = true; continue; } nachBlatt = hoechst < BLATTAB; const s = Math.min(1, hoechst/6000); const pilz = hoechst > 700 && Math.random() < .1; aeste.push({y:hoechst, pilz, s:seite, len:b*(.46-.24*s)*(.86+Math.random()*.28), bruch:0}); if(Math.random() < .82) seite = -seite; luecke = 78+Math.min(72, hoechst/42)+Math.random()*10; hoechst += luecke; } aeste = aeste.filter(a => (a.blatt ? a.hi : a.y) > cam-120 || phase !== 'hoch'); };
   const Y = w => hoch-46-(w-cam);
   m.tick = dt => {
     const p = m.finger || m.zeiger; benommen = Math.max(0, benommen-dt); if(p && !benommen) zielX = p.x;
@@ -2336,7 +2513,7 @@ async function spielStumpf(h){
       if(stufe < 2 && top > BROCKENAB){ stufe = 2; $('mtext').textContent = 'Achtung, morsche Äste! Das Zeichen oben zeigt, wo sie fallen.'; }
       wachse(); x += Math.max(-760*dt, Math.min(760*dt, (zielX-x)*14*dt)); x = Math.max(24, Math.min(b-24, x));
       const alt = y; vy -= G*dt; y += vy*dt;
-      if(vy < 0) for(const a of aeste){ if(a.bruch || alt < (a.blatt ? a.vor : a.y) || y > a.y) continue; if(a.blatt){ if(Math.abs(x-a.x) > a.w+14) continue; y = a.y; vy = V; a.bruch = .001; laut('blatt'); break; } const l0 = a.s < 0 ? 0 : b-stamm-a.len, l1 = a.s < 0 ? stamm+a.len : b; if(x > l0-14 && x < l1+14){ y = a.y; vy = V; a.bruch = .001; laut('ast'); break; } }
+      if(vy < 0) for(const a of aeste){ if(a.bruch || alt < (a.blatt ? a.vor : a.y) || y > a.y) continue; if(a.blatt){ if(Math.abs(x-a.x) > a.w+14) continue; y = a.y; vy = V; a.bruch = .001; laut('blatt'); break; } const l0 = a.s < 0 ? 0 : b-stamm-a.len, l1 = a.s < 0 ? stamm+a.len : b; if(x > l0-14 && x < l1+14){ y = a.y; vy = a.pilz ? V*1.65 : V; a.bruch = .001; laut(a.pilz ? 'sprung' : 'ast'); if(a.pilz && !pilzWort){ pilzWort = 1; $('mtext').textContent = 'Huiii! Rote Sprungpilze schleudern dich besonders hoch.'; } break; } }
       if(alt > y && vy > 0) quak('see', .25); // nur beim Absprung
       if(y <= BODEN && cam < 60){ y = BODEN; vy = V; }
       top = Math.max(top, y); cam = Math.max(cam, y-hoch*.46);
@@ -2354,12 +2531,15 @@ async function spielStumpf(h){
     const v = Math.min(1, cam/5000), hi = g.createLinearGradient(0,0,0,hoch); hi.addColorStop(0, `rgb(${96-50*v},${84-50*v},${140-60*v})`); hi.addColorStop(1, `rgb(${214-120*v},${150-80*v},${160-60*v})`); g.fillStyle = hi; g.fillRect(-20,-20,b+40,hoch+40);
     g.fillStyle = '#fff6d8'; for(let i=0;i<26;i++){ const sy = ((i*173+cam*.25)%(hoch+20)); g.globalAlpha = .15+.6*v; g.beginPath(); g.arc((i*97)%b, sy, 1.4+(i%3)*.5, 0, 7); g.fill(); } g.globalAlpha = 1;
     for(const s of [0,1]){ const x0 = s ? b-stamm : 0; g.fillStyle = '#7a5340'; g.fillRect(s ? x0 : -20, -20, stamm+20, hoch+40); strich(g,'#2c2140',4,() => { const k = s ? x0 : stamm; g.moveTo(k,-20); g.lineTo(k,hoch+20); }); strich(g,'#5f3f33',2.4,() => { for(let i=-1;i<9;i++){ const ty = i*90+(cam%90); g.moveTo(x0+9,ty); g.lineTo(x0+12,ty+34); g.moveTo(x0+20,ty+40); g.lineTo(x0+18,ty+70); } }); }
+    if(lauertHier(m, 'stumpf')){ m.ery ??= METERPX*(52+Math.random()*30); const ey = Y(m.ery); if(ey > -60 && ey < hoch+60){ const P = I.er_klebt, w = 50, q = w*P.height/P.width; if(m.er === 1 && ey > 60){ m.er = 2; gesehen('stumpf'); } g.save(); g.translate(m.ery%2 < 1 ? stamm*.55 : b-stamm*.55, ey); g.globalAlpha = .8; g.drawImage(P, -w/2, -q/2, w, q); g.restore(); } }
     if(rekord > 200){ const ry = Y(rekord); if(ry > -20 && ry < hoch+20){ g.setLineDash([9,8]); strich(g,'#ffd36a',3,() => { g.moveTo(stamm,ry); g.lineTo(b-stamm,ry); }); g.setLineDash([]); g.fillStyle = '#ffd36a'; g.font = '16px "Patrick Hand",cursive'; g.textAlign = 'center'; g.fillText('Dein Rekord', b/2, ry-7); } }
     g.lineCap = 'round'; g.lineJoin = 'round'; aeste.forEach(a => { if(a.blatt){ const by = Y(a.y)+(a.bruch ? 500*a.bruch*a.bruch : 0), w = a.w+6; if(by > hoch+60 || by < -40) return;
       g.save(); g.globalAlpha = Math.max(0, Math.min(1, (a.hi-a.y)/30, (a.y-a.lo)/16+.3)); g.translate(a.x,by+5); g.rotate(Math.cos(a.ph)*.16+a.bruch*2); g.fillStyle = a.f; strich(g,'#2c2140',3,() => { g.moveTo(-w,0); g.quadraticCurveTo(-w*.3,-17,w,-3); g.quadraticCurveTo(w*.2,17,-w,0); g.fill(); }); strich(g,'#2c2140',1.8,() => { g.moveTo(-w-8,3); g.quadraticCurveTo(0,-2,w*.75,-2); g.moveTo(-w*.25,-1); g.lineTo(-w*.05,-7); g.moveTo(-w*.1,-1); g.lineTo(w*.15,6); }); g.restore(); return; }
       const ay = Y(a.y)+(a.bruch ? 500*a.bruch*a.bruch : 0), x0 = a.s < 0 ? stamm-4 : b-stamm+4, x1 = x0-a.s*a.len, k = a.bruch*1.4; if(ay > hoch+60 || ay < -40) return; g.save(); g.translate(x0,ay+6); g.rotate(-a.s*-k); g.translate(-x0,-ay-6);
       strich(g,'#2c2140',15,() => { g.moveTo(x0,ay+6); g.quadraticCurveTo((x0+x1)/2,ay+10,x1,ay+6); }); strich(g,'#a8784f',9.5,() => { g.moveTo(x0,ay+6); g.quadraticCurveTo((x0+x1)/2,ay+10,x1,ay+6); });
-      g.fillStyle = '#8fbf4e'; g.strokeStyle = '#2c2140'; g.lineWidth = 2; for(const q of [.35,.72,1]){ g.beginPath(); g.ellipse(x0+(x1-x0)*q, ay-3, 9, 5, a.s*.5, 0, 7); g.fill(); g.stroke(); } g.restore(); });
+      g.fillStyle = '#8fbf4e'; g.strokeStyle = '#2c2140'; g.lineWidth = 2; for(const q of [.35,.72,1]){ g.beginPath(); g.ellipse(x0+(x1-x0)*q, ay-3, 9, 5, a.s*.5, 0, 7); g.fill(); g.stroke(); }
+      if(a.pilz){ const mx = x0+(x1-x0)*.62, k = a.bruch ? .6 : 1; g.translate(mx,ay+2); g.scale(1,k); g.fillStyle = '#fff3df'; strich(g,'#2c2140',3,() => { g.moveTo(-8,2); g.lineTo(-6,-15); g.lineTo(6,-15); g.lineTo(8,2); g.closePath(); g.fill(); }); g.fillStyle = '#e0506a'; strich(g,'#2c2140',3,() => { g.moveTo(-30,-13); g.quadraticCurveTo(-26,-36,0,-36); g.quadraticCurveTo(26,-36,30,-13); g.quadraticCurveTo(0,-20,-30,-13); g.fill(); }); g.fillStyle = '#fff'; for(const [px,py,pr] of [[-14,-24,4],[2,-29,4.6],[16,-22,3.6]]){ g.beginPath(); g.arc(px,py,pr,0,7); g.fill(); } }
+      g.restore(); });
     if(Y(0) < hoch+60){ g.fillStyle = '#5d8a58'; g.fillRect(-20,Y(0),b+40,120); const w = 118, sy = Y(BODEN)-10, k = phase === 'platt' ? Math.min(1,nach*3) : 0;
       if(k){ for(const s of [-1,1]){ g.save(); g.beginPath(); g.rect(s < 0 ? 0 : b/2, 0, b/2, hoch+40); g.translate(s*k*34, k*8); g.beginPath(); g.rect(s < 0 ? b/2-w : b/2, sy-20, w, 160); g.clip(); g.drawImage(I.h_stumpf, b/2-w/2, sy-32, w, w*.94); g.restore(); } } else g.drawImage(I.h_stumpf, b/2-w/2, sy-32, w, w*.94); }
     brocken.forEach(q => { if(q.warn > 0){ g.save(); g.translate(q.x,30+Math.sin(q.warn*24)*3); g.fillStyle = '#ffd36a'; strich(g,'#2c2140',3,() => { g.moveTo(-17,-14); g.lineTo(17,-14); g.lineTo(0,16); g.closePath(); g.fill(); }); strich(g,'#b93f52',4,() => { g.moveTo(0,-9); g.lineTo(0,0); g.moveTo(0,6); g.lineTo(0,6.5); }); g.restore(); return; }
@@ -2386,7 +2566,7 @@ async function spielDorn(h){
   m.tick = dt => {
     zeit += dt; g.fillStyle = '#4f7350'; g.fillRect(0,0,b,hoch); g.fillStyle = '#3f6042'; for(let i=0;i<22;i++){ g.beginPath(); g.ellipse((i*83)%b, (i*127)%H, 60, 38, i, 0, 7); g.fill(); } g.fillStyle = '#5d8a58'; g.fillRect(0,hoch-60,b,60);
     g.globalAlpha = .5+.5*Math.min(1,fall); g.drawImage(I.k_frosch, b/2-38, H/2-34, 76, 76); g.globalAlpha = 1;
-    if(!dornen.some(d => d.hp > 0)){ fall += dt; if(fall > 1 && !m.aus){ m.aus = true; klang(); return ende(Math.random() < .3*glueckBlut()); } }
+    if(!dornen.some(d => d.hp > 0)){ fall += dt; if(fall > 1 && !m.aus){ m.aus = true; klang(); return ende(Math.random() < .3*glueckFrosch()); } }
     g.lineCap = 'round'; ranken.forEach((r,i) => { const sw = Math.sin(zeit*1.3+i*1.7)*5+fall*fall*hoch*1.2; for(const [w,c] of [[19,'#2c2140'],[13,'#6b4a5a'],[4,'#8f6a7a']]) strich(g,c,w,() => { g.moveTo(r[0][0],r[0][1]+sw); g.bezierCurveTo(r[1][0],r[1][1]+sw,r[2][0],r[2][1]+sw,r[3][0],r[3][1]+sw); }); });
     dornen.forEach(d => { if(d.hp < 1) return; const o = ort(d), w = d.hp > 1 ? 13 : 9; g.beginPath(); g.moveTo(o.bx-o.nx*w,o.by-o.ny*w); g.lineTo(o.x+(o.x-o.bx)*(d.hp > 1 ? .75 : .45), o.y+(o.y-o.by)*(d.hp > 1 ? .75 : .45)); g.lineTo(o.bx+o.nx*w,o.by+o.ny*w); g.closePath(); g.fillStyle = d.hp > 1 ? '#e8a08a' : '#f0dcc8'; g.fill(); g.strokeStyle = '#2c2140'; g.lineWidth = 2.6; g.lineJoin = 'round'; g.stroke(); });
     const fx = b/2-22, fy = hoch-42;
@@ -2412,7 +2592,7 @@ async function spielQuelle(h){
     if(i !== lied[n]){ hoeren = true; laut('falsch'); sage('Nicht ganz. Die Quelle singt noch einmal.'); await warte(1100); if(M === m) vorsingen(); return; }
     n++; const fertig = n === lied.length; if(fertig) hoeren = true; await zeig(i, 220); if(M !== m || !fertig) return;
     if(++runde < 3){ sage('Wunderschön!'); await warte(700); if(M === m) neue(); return; }
-    m.aus = true; klang(); if(Math.random() >= .5*glueckBlut()){ st.kristall++; gewonnen(h, 'Die Quelle summt zufrieden', 'kristall', 'Aus dem Wasser steigt ein <b>Magiekristall</b> auf. Dann versiegt die Quelle leise.'); }
+    m.aus = true; klang(); if(Math.random() >= .5*glueckFrosch()){ st.kristall++; gewonnen(h, 'Die Quelle summt zufrieden', 'kristall', 'Aus dem Wasser steigt ein <b>Magiekristall</b> auf. Dann versiegt die Quelle leise.'); }
     else { const id = seltener(); gewonnen(h, `Aufgetaucht: ${FROSCH[id].n}!`, id, fange(id)); sichern(); }
   };
   neue();
@@ -2475,28 +2655,39 @@ function loreEnde(h, meter, perlen){
   gewonnen(h, meter ? 'Endstation!' : 'Das Gleis ist frei', 'klore', `${meter ? `Du bist <b>${meter} Meter</b> weit gekommen. ${neu ? alt ? 'Neuer Rekord!' : 'Dein erster Rekord!' : `Dein Rekord: ${G.lore} Meter.`}</p><p>` : ''}In der Lore liegen ${reihung(T)}.`); klang();
 }
 async function spielLore(h){
-  const m = await mini(h, 'Alte Gleise', 'Nach oben wischen: springen. Nach unten wischen: ducken.', [formName('spring'),'splitter','klore'], () => loreEnde(h,0,0)); if(!m) return;
-  const {b,hoch,g,I} = m, gl = hoch*.7, cx = b*.27, doppelt = bonus('spring') ? 2 : 1, rekord = H().lore; let y = 0, vy = 0, duck = 0, dist = 0, v = 205, zeit = 0, naechst = 420, dinge = [], punkte = 0, spruenge = 0, wisch = null, schutz = traegt('kristallmantel') ? 1 : 0, heil = 0, sturz = 0, ruettel = 0;
+  const m = await mini(h, 'Alte Gleise', 'Nach oben wischen: springen. Nach unten wischen: ducken.', [formName('spring'),'splitter','klore','er_lauert'], () => loreEnde(h,0,0)); if(!m) return;
+  const {b,hoch,g,I} = m, gl = hoch*.7, cx = b*.27, doppelt = bonus('spring') ? 2 : 1, rekord = H().lore; let y = 0, vy = 0, duck = 0, dist = 0, v = 205, zeit = 0, naechst = 420, dinge = [], punkte = 0, spruenge = 0, wisch = null, schutz = traegt('kristallmantel') ? 1 : 0, heil = 0, sturz = 0, ruettel = 0, schub = 0, flug = 0, gezeigt = 0;
   const spring = () => { if(m.aus || spruenge >= doppelt) return; spruenge++; vy = 640; duck = 0; quak('spring', .3); laut('sprung'); }, ducke = () => { if(m.aus) return; duck = .62; if(y > 0) vy = -900; laut('wusch'); };
   m.ab = p => { wisch = {y:p.y, zu:0}; };
-  m.stand = () => ({y, dinge, dist, v, cx, spring, ducke, punkte, duck});
-  const neu = () => { const s = Math.min(1, dist/12000), art = zufall(dist < 1600 ? ['stein','stein','balken'] : ['stein','balken','luecke','stein','balken']), x = b+90; dinge.push({art, x, w:art === 'luecke' ? 74+s*46 : 30}); if(Math.random() < .75) for(let i=0;i<4;i++) dinge.push({art:'splitter', x:x-54+i*36, h:art === 'balken' ? 16 : 74+Math.sin((i+.5)/4*Math.PI)*42}); naechst = v*(1.02-.2*s)+110+Math.random()*190; };
+  m.stand = () => ({y, dinge, dist, v, cx, spring, ducke, punkte, duck, schub});
+  // Leuchtende Gleise, Rampe, Schlucht: Mit Schwung trägt der Flug von allein hinüber, sonst rettet ein Sprung in der Luft
+  const RAMPE = 78, HOCH = 42, schlucht = () => {
+    const x = b+110, r = x+v*.75+90, w = Math.min(520, v*1.02), mitte = r+16+w/2; dinge.push({art:'turbo', x, w:130}, {art:'rampe', x:r, w:0}, {art:'luecke', x:mitte, w});
+    for(let i=0;i<7;i++) { const t = (i+.7)/7.6*.98; dinge.push({art:'splitter', x:r+t*v*1.45, h:HOCH+800*t-875*t*t+28}); } // genau auf der Flugbahn naechst = r-x+w+v*1.15+170;
+    if(!gezeigt){ gezeigt = 1; $('mtext').textContent = 'Die Gleise leuchten! Nimm Schwung mit, gleich kommt eine Rampe.'; }
+  };
+  const neu = () => { if(dist > 1100 && Math.random() < .24) return schlucht(); const s = Math.min(1, dist/12000), art = zufall(dist < 1600 ? ['stein','stein','balken'] : ['stein','balken','luecke','stein','balken']), x = b+90; dinge.push({art, x, w:art === 'luecke' ? 74+s*46 : 30}); if(Math.random() < .75) for(let i=0;i<4;i++) dinge.push({art:'splitter', x:x-54+i*36, h:art === 'balken' ? 16 : 74+Math.sin((i+.5)/4*Math.PI)*42}); naechst = v*(1.02-.2*s)+110+Math.random()*190; };
   m.tick = dt => {
     zeit += dt; const T0 = m.finger; if(wisch){ if(T0){ const d = T0.y-wisch.y; if(!wisch.zu && Math.abs(d) > 22){ wisch.zu = 1; d < 0 ? spring() : ducke(); } } else { if(!wisch.zu) wisch.y < hoch*.5 ? spring() : ducke(); wisch = null; } }
     if(!m.aus){
-      v = Math.min(560, 205+dist*.021); dist += v*dt; naechst -= v*dt; if(naechst < 0) neu(); dinge.forEach(d => d.x -= v*dt); dinge = dinge.filter(d => d.x > -120 && !d.weg); duck = Math.max(0, duck-dt); heil = Math.max(0, heil-dt);
-      const loch = dinge.some(d => d.art === 'luecke' && Math.abs(d.x-cx) < d.w/2-8), vor = y; vy -= 1750*dt; y += vy*dt; if(y <= 0 && !(loch && !heil)){ if(vor > 0) laut('ast'); y = 0; vy = 0; spruenge = 0; }
+      v = Math.min(560, 205+dist*.021); schub = Math.max(0, schub-dt); const eil = v*(schub ? 1.45 : 1); dist += eil*dt; naechst -= eil*dt; if(naechst < 0) neu(); dinge.forEach(d => d.x -= eil*dt); dinge = dinge.filter(d => d.x > -120-d.w && !d.weg || d.art === 'splitter' && d.x > -40 && !d.weg); duck = Math.max(0, duck-dt); heil = Math.max(0, heil-dt);
+      const loch = dinge.some(d => d.art === 'luecke' && Math.abs(d.x-cx) < d.w/2-8), vor = y; vy -= 1750*dt; y += vy*dt; if(y <= 0 && !(loch && !heil)){ if(vor > 0) laut('ast'); y = 0; vy = 0; spruenge = 0; flug = 0; }
+      for(const d of dinge){ if(d.art === 'turbo' && !d.an && Math.abs(d.x-cx) < d.w/2 && y < 14){ d.an = 1; schub = 2.1; laut('wusch'); } if(d.art === 'rampe' && !d.los){ const u = (cx-d.x+RAMPE)/RAMPE; if(u > 0 && y <= u*HOCH+2){ y = Math.min(1,u)*HOCH; vy = 0; duck = 0; } if(u >= 1){ d.los = 1; if(y <= HOCH+2){ y = HOCH; vy = 800; spruenge = 0; flug = 1; quak('spring', .4); laut('sprung'); } } } }
       const hoehe = duck ? 34 : 66; let knall = loch && y < -6 && !heil; for(const d of dinge){ const dx = Math.abs(d.x-cx); if(d.art === 'splitter'){ if(dx < 30 && d.h > y-8 && d.h < y+hoehe+12){ d.weg = 1; punkte++; laut('fund'); } } else if(!heil && (d.art === 'stein' && dx < 33 && y < 24 || d.art === 'balken' && dx < 32 && y+hoehe > 44)) knall = true; }
       if(knall){ laut('wumms'); if(schutz){ schutz = 0; heil = 1.5; y = Math.max(0,y); vy = 420; ruettel = .4; $('mtext').textContent = 'Der Kristallmantel fängt den Stoß ab!'; } else { m.aus = true; vy = 380; ruettel = .7; } }
     } else { sturz += dt; vy -= 1500*dt; y += vy*dt; if(sturz > 1.15 && !m.weg){ m.weg = 1; return loreEnde(h, Math.floor(dist/40), punkte); } }
     ruettel = Math.max(0, ruettel-dt); g.save(); if(ruettel) g.translate((Math.random()-.5)*20*ruettel,(Math.random()-.5)*16*ruettel);
     g.fillStyle = '#1a1838'; g.fillRect(-20,-20,b+40,hoch+40);
     for(const [tief,f,n,gr] of [[.18,'#26234a',7,1.3],[.4,'#322e5e',6,1]]){ g.fillStyle = f; for(let i=0;i<n;i++){ const w = b/(n-2), x = ((i*w*1.1-dist*tief)%(w*n*1.1)+w*n*1.1)%(w*n*1.1)-w; g.beginPath(); g.moveTo(x-w*.5,-10); g.lineTo(x,hoch*(.2+i%3*.07)*gr); g.lineTo(x+w*.5,-10); g.fill(); g.beginPath(); g.moveTo(x+w*.1,gl+30); g.lineTo(x+w*.55,gl-hoch*(.1+i%3*.06)*gr); g.lineTo(x+w,gl+30); g.fill(); } }
+    if(lauertHier(m, 'gleis') && dist > 900){ m.erd ??= dist; const ex = b+40-(dist-m.erd)*.24, P = I.er_lauert, w = 30; if(m.er === 1 && ex < b*.8){ m.er = 2; gesehen('gleis'); } if(ex > -60){ g.fillStyle = '#322e5e'; g.beginPath(); g.moveTo(ex-44,gl+20); g.lineTo(ex-22,gl-62); g.lineTo(ex+20,gl-64); g.lineTo(ex+46,gl+20); g.fill(); g.globalAlpha = .95; g.drawImage(P, ex-w/2, gl-62-w*.95, w, w*P.height/P.width); g.globalAlpha = 1; } }
     for(let i=0;i<9;i++){ const x = ((i*151-dist*.4)%(b+160)+b+160)%(b+160)-80, q = 34+i%4*14, f = ['#8fd8ff','#d6b8ff','#9ff0d0'][i%3]; g.globalAlpha = .16; g.fillStyle = f; g.beginPath(); g.arc(x,gl-q*.4,q,0,7); g.fill(); g.globalAlpha = .85; strich(g,'#2c2140',2.4,() => { g.moveTo(x-q*.16,gl+4); g.lineTo(x-q*.16,gl-q*.7); g.lineTo(x,gl-q); g.lineTo(x+q*.16,gl-q*.7); g.lineTo(x+q*.16,gl+4); g.fill(); }); g.globalAlpha = 1; }
     g.fillStyle = '#3a3658'; g.fillRect(-20,gl+10,b+40,hoch); g.fillStyle = '#2e2a4a'; g.fillRect(-20,gl+48,b+40,hoch);
     const lo = dinge.filter(d => d.art === 'luecke'); lo.forEach(d => { g.fillStyle = '#0d0b1e'; g.fillRect(d.x-d.w/2,gl-2,d.w,hoch); });
     const imLoch = x => lo.some(d => Math.abs(x-d.x) < d.w/2); g.lineCap = 'round'; for(let i=-1;i<b/34+2;i++){ const x = i*34-dist%34; if(!imLoch(x)) strich(g,'#6b4a3a',8,() => { g.moveTo(x-5,gl+16); g.lineTo(x+5,gl+6); }); }
     let x0 = -20; [...lo.sort((a,b) => a.x-b.x), {x:b+400, w:0}].forEach(d => { const x1 = d.x-d.w/2; for(const [w,f] of [[9,'#2c2140'],[4.6,'#c0bcd2']]) strich(g,f,w,() => { g.moveTo(x0,gl+3); g.lineTo(Math.min(b+20,x1),gl+3); }); x0 = d.x+d.w/2; });
+    if(schub && !m.aus) strich(g,'#a9e4ff88',3,() => { for(let i=0;i<7;i++){ const q = gl-20-i*hoch*.075, x = (i*97+zeit*1500)%(b+160)-80; g.moveTo(b-x,q); g.lineTo(b-x+70,q); } });
+    dinge.forEach(d => { if(d.art === 'turbo'){ g.globalAlpha = .3+.2*Math.sin(zeit*9); g.fillStyle = '#8dffe8'; g.fillRect(d.x-d.w/2,gl-10,d.w,22); g.globalAlpha = 1; for(let i=0;i<4;i++) for(const [w,f] of [[8,'#2c2140'],[4.4,'#8dffe8']]) strich(g,f,w,() => { const x = d.x-d.w/2+16+i*30; g.moveTo(x,gl-9); g.lineTo(x+12,gl+2); g.lineTo(x,gl+13); }); }
+      if(d.art === 'rampe'){ g.fillStyle = '#a8784f'; strich(g,'#2c2140',4,() => { g.moveTo(d.x-RAMPE,gl+4); g.lineTo(d.x+10,gl-HOCH); g.lineTo(d.x+10,gl+14); g.lineTo(d.x-RAMPE,gl+14); g.closePath(); g.fill(); }); strich(g,'#ffd36a',4,() => { for(const q of [.35,.6,.85]){ const x = d.x-RAMPE+(RAMPE+10)*q, y0 = gl+2-HOCH*q; g.moveTo(x-7,y0+9); g.lineTo(x+4,y0+3); } }); } });
     dinge.forEach(d => { if(d.art === 'splitter') g.drawImage(I.splitter, d.x-13, gl-d.h-14+Math.sin(zeit*5+d.x*.02)*3, 26, 27); if(d.art === 'stein'){ g.fillStyle = '#8f8aa0'; strich(g,'#2c2140',3.4,() => { g.moveTo(d.x-21,gl+2); g.quadraticCurveTo(d.x-20,gl-26,d.x-3,gl-29); g.quadraticCurveTo(d.x+20,gl-26,d.x+21,gl+2); g.closePath(); g.fill(); }); strich(g,'#c4bfd2',3,() => { g.moveTo(d.x-10,gl-18); g.lineTo(d.x-2,gl-22); }); }
       if(d.art === 'balken'){ for(const s of [-1,1]) for(const [w,f] of [[15,'#2c2140'],[9,'#6b4a3a']]) strich(g,f,w,() => { g.moveTo(d.x+s*30,gl-200); g.lineTo(d.x+s*30,gl-56); }); for(const [w,f] of [[25,'#2c2140'],[18,'#a8784f']]) strich(g,f,w,() => { g.moveTo(d.x-38,gl-58); g.lineTo(d.x+38,gl-58); }); strich(g,'#7a5236',2.4,() => { g.moveTo(d.x-26,gl-60); g.lineTo(d.x+22,gl-57); }); } });
     const st2 = duck && !m.aus ? .62 : 1; if(!(heil && Math.floor(zeit*12)%2)){ g.save(); g.translate(cx,gl+4-y); if(m.aus) g.rotate(sturz*5); else g.rotate(Math.max(-.22,Math.min(.22,-vy/2600))); maleFrosch(g,'spring',-27,(-76)*st2,54,50); g.drawImage(I.klore,-34,-42*Math.max(.8,st2),68,46*Math.max(.8,st2)); g.restore(); }
@@ -2509,15 +2700,16 @@ const WB = 7, WH = 8;
 function wandBau(){
   const T = Array.from({length:WB*WH}, () => 1+Math.floor(Math.random()*2)); for(let i=0;i<5;i++){ const x = Math.floor(Math.random()*WB), y = Math.floor(Math.random()*WH); for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]) if(x+a < WB && y+b < WH) T[(y+b)*WB+x+a] = Math.min(3, T[(y+b)*WB+x+a]+1); }
   const D = [], voll = Array(WB*WH).fill(false), lege = (k, w, h) => { for(let i=0;i<60;i++){ const x = Math.floor(Math.random()*(WB-w+1)), y = Math.floor(Math.random()*(WH-h+1)), F = []; for(let a=0;a<w;a++) for(let b=0;b<h;b++) F.push((y+b)*WB+x+a); if(F.some(f => voll[f])) continue; F.forEach(f => voll[f] = true); D.push({k, x, y, w, h, F}); return; } };
+  if(H().gelesen >= FLUSSNOTIZ && !st.fluss.da && (st.fluss.pech >= FLUSSPECH || Math.random() < .25)) lege('spalt',2,3); // zuerst, damit sicher Platz ist
   const knochenFehlt = Object.keys(FOSSIL).some(id => zahlK(id) < 4); if(Math.random() < .7){ const k = losen(fundArt('fossil'), k => FUND[k].w); lege(k, FUND[k].b, FUND[k].h); } if(knochenFehlt && Math.random() < .45) lege('knochen',2,2);
   for(let i=0;i<1+Math.floor(Math.random()*2);i++) lege('splitter',1,1); lege('leuchtmoos',1,1); if(Math.random() < .12) lege('perle',1,1); return {T, D};
 }
 async function spielWand(h){
   const G = H(), W3 = wandBau(), {T, D} = W3, m = await mini(h, 'Brüchige Wand', 'Tippe auf die Wand. Scharren ist vorsichtig, Wühlen gräbt mehr, macht aber Risse.', [formName('knob'),...new Set(D.map(d => d.k))], () => { D.splice(0, D.length, ...D.filter(d => d.w*d.h < 2)); T.fill(0); ende('Die Wand ist weg'); }); if(!m) return;
-  const {b,hoch,g,I} = m, unten = 118, z = Math.min((b-14)/WB, (hoch-unten-12)/WH), ox = (b-z*WB)/2, oy = 6, HALT = bonus('knob') ? 38 : 28; let risse = 0, wild = false, zeit = 0, ruettel = 0, fall = 0, brocken = [], hieb = null; const frei = d => d.F.every(f => !T[f]);
+  const wasser = D.some(d => d.k === 'spalt'), {b,hoch,g,I} = m, unten = 118, z = Math.min((b-14)/WB, (hoch-unten-12)/WH), ox = (b-z*WB)/2, oy = 6, HALT = bonus('knob') ? 38 : 28; let risse = 0, wild = false, zeit = 0, ruettel = 0, fall = 0, brocken = [], hieb = null; const frei = d => d.F.every(f => !T[f]);
   const knopf = i => [ox+i*(z*WB+8)/3, hoch-unten+64, (z*WB-16)/3, 46];
-  function ende(titel){ const da = D.filter(frei), M2 = {}; let extra = '', fund = null; da.forEach(d => { if(FUND[d.k] || d.k === 'knochen'){ extra += fundText2(d.k); fund ??= d.k; } else M2[d.k] = (M2[d.k]||0)+1; }); if(M2.splitter) M2.splitter += splitterPlus(); const s = zwischen(6,14); st.staub += s; const L = [...Object.entries(M2).map(([k,n]) => finde(k,n)), `${s} Magiestaub`]; if(da.length) extra += seitenFund();
-    gewonnen(h, titel, fund || (M2.perle ? 'perle' : M2.splitter ? 'splitter' : M2.leuchtmoos ? 'leuchtmoos' : 'staub'), `Du sammelst ein: ${reihung(L)}.</p>${extra}<p>${D.length-da.length ? `${mal(D.length-da.length,'Fund steckte','Funde steckten')} noch in der Wand.` : 'Nichts ist zurückgeblieben.'}`); klang(); }
+  function ende(titel){ const F = st.fluss, offen = D.some(d => d.k === 'spalt' && frei(d)); D.splice(0, D.length, ...D.filter(d => d.k !== 'spalt')); if(offen) F.da = 1; else if(G.gelesen >= FLUSSNOTIZ && !F.da) F.pech = wasser ? FLUSSPECH : F.pech+1; const da = D.filter(frei), M2 = {}; let extra = '', fund = null; da.forEach(d => { if(FUND[d.k] || d.k === 'knochen'){ extra += fundText2(d.k); fund ??= d.k; } else M2[d.k] = (M2[d.k]||0)+1; }); if(M2.splitter) M2.splitter += splitterPlus(); const s = zwischen(6,14); st.staub += s; const L = [...Object.entries(M2).map(([k,n]) => finde(k,n)), `${s} Magiestaub`]; if(da.length) extra += seitenFund();
+    gewonnen(h, titel, fund || (M2.perle ? 'perle' : M2.splitter ? 'splitter' : M2.leuchtmoos ? 'leuchtmoos' : 'staub'), `Du sammelst ein: ${reihung(L)}.</p>${extra}<p>${D.length-da.length ? `${mal(D.length-da.length,'Fund steckte','Funde steckten')} noch in der Wand.` : 'Nichts ist zurückgeblieben.'}${wasser && !offen ? ' Hinter der Wand hörst du Wasser rauschen.' : ''}`); klang(); }
   const grabe = (x, y, n) => { const f = y*WB+x; if(x < 0 || y < 0 || x >= WB || y >= WH || !T[f]) return; T[f] = Math.max(0, T[f]-n); for(let i=0;i<4;i++) brocken.push({x:ox+(x+.5)*z, y:oy+(y+.5)*z, vx:(Math.random()-.5)*220, vy:-60-Math.random()*140, t:.7}); };
   m.stand = () => ({T, D, frei, get risse(){ return risse; }, HALT, ort:f => ({x:ox+(f%WB+.5)*z, y:oy+(Math.floor(f/WB)+.5)*z}), knopf:i => { const [x,y,w,q] = knopf(i); return {x:x+w/2, y:y+q/2}; }});
   m.ab = p => {
@@ -2646,12 +2838,191 @@ window.vomGeraet = (art, t) => art === 'gesichert' ? spielstand(t ? 'Datei gespe
 window.zurueck = () => { if(dlg.open){ if(imDungeon && !st.team.length) return true; dlg.close(); return true; } if(bild1 === 'mini'){ miniraus(); return true; } if(bauen){ TAT.baufertig(); return true; } return false; }; // Zurück-Taste
 
 /* ---------- Eingaben ---------- */
+/* ---------- Der verborgene Fluss und der ohne Nummer ----------
+   st.fluss.da: 1 Spalt freigelegt, 2 bekannt; nr: gerettete Durchgestrichene als Bits; strich: 1 wächst im Becken (seit Spieltag t), 2 Becken leer, 3 Becken weggeräumt
+   sicht/tag/wo: wie oft, wann zuletzt (+1) und wo er zugesehen hat
+   akt: 0 nichts, 1 er hängt am Haus, 2 geflohen (spur: besuchte Orte), 3 Tür offen, 4 gerettet, Entscheidung offen, 5 lebt bei der Hexe, 6 ist frei */
+const inFluss = () => st.run?.ort === 'fluss', inHalle = () => st.run?.ort === 'halle', amHaus = () => st.run?.ort === 'haus';
+const zahlNr = () => VERLOREN.filter((_,i) => st.fluss.nr >> i & 1).length, erDa = () => st.fluss.akt === 5, erName = () => st.fluss.name || 'Strich';
+const blatt = (titel, b, text, knopf='Weiter') => `<div class="blatt"><h2>${titel}</h2>${b ? bild(b) : ''}${text}${knopf ? weiterKnopf(knopf) : ''}</div>`;
+const wahl = (a, t, spaeter='Später') => `<div class="reihe"><button class="w" data-a="zu">${spaeter}</button><button class="haupt w" data-a="${a}">${t}</button></div>`;
+function flussGefunden(){
+  st.fluss.da = 2; sichern(); laut('wasser');
+  fenster(blatt('Ein feuchter Spalt', 'spalt', `<p>Hinter der brüchigen Wand ist kein Fels. Kalte Luft zieht dir entgegen, und es riecht nach Regen.</p><p>Der Spalt ist gerade breit genug. Dahinter <b>rauscht ein Fluss</b>, und im Wasser bewegen sich kleine Lichter.</p>${wahl('zumfluss', 'Hindurchzwängen')}`, ''), teich);
+}
+// Vom Teich aus wählt man ein Team, aus der Höhle geht es mit dem weiter, was man dabeihat
+function zumFluss(){
+  if(st.fluss.da < 2) return; const los = (hp={}, ladung=0, pack=gepackt()) => { st.run = {ort:'fluss', karte:karteFluss(), e:-1, weg:[], hp, ladung, pack}; sichern(); danach = null; dlg.close(); laut('wasser'); karte(); };
+  if(inTief()) return los(st.run.hp, st.run.ladung, st.run.pack); if(!st.run) teamwahl('Zum Fluss', () => los());
+}
+function flussOrt(){ if(!inTief()) return; laut('wasser'); fenster(kopf('Der verborgene Fluss') + `<div class="blatt">${bild('flussort')}<p>${zahlNr() < VERLOREN.length ? 'Im Wasser treiben kleine Lichter. Manche schwimmen gegen den Strom.' : 'Das Wasser leuchtet ruhig. Zehn kleine Lichter kennen dich beim Namen.'}</p><button class="haupt" data-a="zumfluss">Dem Fluss folgen</button>${st.fluss.akt === 3 ? '<button class="haupt" data-a="halle">Zur offenen Tür</button>' : ''}</div>`); }
+function flussPunkt(typ, e){
+  const r = st.run;
+  if(typ === 'kampf') return kaempfe(gruppeFluss(e)); if(typ === 'retten' || typ === 'boss') return kaempfe(typ === 'boss' ? ['hecht'] : gruppeFluss(e), 1);
+  if(typ === 'rast'){ st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); return fenster(blatt('Ein warmer Stein', 'k_rast', `<p>Das Wasser hat ihn rund geschliffen. Dein Team legt sich darauf und lässt die Beine baumeln. Jeder Frosch heilt ${rastHeilt()} Leben.</p>${abdruckSatz()}`), weiterGehen); }
+  const s = zwischen(24,40), f = finde(zufall(['perle','leuchtmoos','splitter']), 2); st.staub += s; laut('gold'); fenster(blatt('Angespült', 'k_truhe', `<p>Zwischen zwei Steinen klemmt eine Kiste. Darin liegen ${s} Magiestaub und ${f}.</p>${glueck(.1)}${abdruckSatz()}`, 'Einpacken'), weiterGehen);
+}
+const abdruckSatz = () => Math.random() < .5 ? '<p>Im Schlamm daneben sind Spuren. Links ein Schuh. Rechts ein Fuß mit Schwimmhaut.</p>' : '';
+// Wer als Nächstes gerettet wird: nach der fünften die ohne Nummer, danach die übrigen
+const naechsteQuappe = () => st.fluss.strich ? VERLOREN.findIndex((_,i) => !(st.fluss.nr >> i & 1)) : zahlNr() > 4 ? -2 : VERLOREN.findIndex((_,i) => !(st.fluss.nr >> i & 1)); // -1: alle gerettet
+const quappenBild = i => i === -2 ? 'quappe_strich' : 'quappe_'+(VERLOREN[i] || zufall(VERLOREN)).q;
+const nummer = i => `<s class="nr">Nr. ${VERLOREN[i].nr}</s>`;
+function flussSieg(s, gluecks, dazu, boss){
+  const F = st.fluss, q = K.quappe, i = q?.wer, ziel = boss ? hechtBlatt : weiterGehen; if(boss){ F.siege++; F.tuer = 1; }
+  if(!q) return fenster(blatt('Das Wasser beruhigt sich', 'k_fisch', `<p>Die Fische verschwinden in der Strömung. Du findest ${s} Magiestaub.</p>${dazu}`), ziel);
+  if(q.herz < 1){ sichern(); laut('plumps'); return fenster(blatt('Abgetaucht', q.b, `<p>Die Kaulquappe ist zu Tode erschrocken und in der Tiefe verschwunden. Ihr ist nichts passiert. Beim nächsten Mal findest du sie wieder.</p><p>Die Fische lassen ${s} Magiestaub zurück.</p>${dazu}${gluecks}`), ziel); }
+  const extra = i === -2 ? 0 : i < 0 ? 20 : 40; st.staub += extra; laut('fund');
+  if(i === -2){
+    F.strich = 1; F.t = HEUTE(); sichern();
+    return fenster(blatt('Eine ohne Nummer', 'quappe_strich', `<p>Sie ist ganz allein geschwommen, weit weg von den anderen. An ihrem Schwanz hängt noch ein kleines Schild.</p><p>Darauf steht <b>keine Nummer</b>. Nur ein dicker, schwarzer Strich.</p>`, 'Das Schild umdrehen'), () => fenster(blatt('Nur ein Strich', 'strichschild', `<p>Auch hinten steht nichts. Als hätte jemand so fest gedrückt, dass die Feder zerbrochen ist.</p><p>Die Hexe steckt das Schild ein. Die Kaulquappe steckt sie in ihren Hut, zusammen mit etwas Wasser. „Die nehme ich mit nach Hause.“</p><p>${s} Magiestaub findest du auch noch.</p>${dazu}${gluecks}`, 'Nach Hause mit ihr'), ziel));
+  }
+  if(i < 0){ sichern(); return fenster(blatt('Wieder zu weit geschwommen', q.b, `<p>Die kennst du doch! Sie winkt mit dem Schwanz und schwimmt zurück zu den anderen, als wäre nichts gewesen.</p><p>Du bekommst ${s+extra} Magiestaub.</p>${dazu}${gluecks}`), ziel); }
+  F.nr |= 1 << i; const alle = zahlNr() === VERLOREN.length && !F.lohn; if(alle){ F.lohn = 1; st.kristall += 5; st.lager.flussbecken = (st.lager.flussbecken||0)+1; } sichern();
+  fenster(blatt('Gerettet!', q.b, `<p>${nummer(i)}</p><p>${VERLOREN[i].t}</p><p>Die Nummer steht in einem der Berichte. Sie war <b>durchgestrichen</b>. Wer auch immer das war, hat sie nicht weggeworfen. Er hat sie hier versteckt.</p><p>Du bekommst ${s+extra} Magiestaub. (${zahlNr()} von ${VERLOREN.length} gerettet)</p>${dazu}${gluecks}`), !alle ? ziel : () => { klang(); fenster(blatt('Alle zehn', 'flussbecken', '<p>Sie schwimmen im Kreis um deine Füße, alle zehn, und das Wasser wird so hell, dass du die Augen zukneifst.</p><p>Als du sie wieder öffnest, liegen <b>fünf Magiekristalle</b> im Kies. Und ein <b>Leuchtendes Flussbecken</b> für deinen Teich, damit sie dich besuchen können.</p>'), ziel); });
+}
+function hechtBlatt(){
+  const F = st.fluss, erster = F.siege < 2; st.kristall++; st.run = null; besuchPruefen(true); sichern(); laut('knarz');
+  fenster(blatt(erster ? 'Das Ende des Flusses' : 'Der Alte Hecht taucht ab', erster || F.akt > 2 ? F.akt > 2 ? 'flusstuer_auf' : 'flusstuer' : 'hecht', erster ? '<p>Der Alte Hecht lässt einen <b>Magiekristall</b> fallen und sinkt ins Schilf zurück. Hinter ihm hört der Fluss einfach auf.</p><p>Dort steht eine <b>Tür</b>. Sie hat kein Schloss und keine Klinke, nur eine Vertiefung. Sie hat die Form eines Kristalls.</p><p>Du probierst alle, die du hast. Keiner passt.</p>' : `<p>Er hat wieder einen <b>Magiekristall</b> im Bauch gehabt. ${F.akt > 2 ? 'Die Tür hinter ihm steht offen, und niemand macht sie zu.' : 'Die Tür hinter ihm ist noch immer zu.'}</p>`, 'Zurück zum Teich'), teich);
+}
+/* Das Becken am Ufer: Drei Spieltage lang wächst sie, dann ist sie fort */
+const wuchsTag = () => Math.max(0, Math.min(WACHSTAGE, HEUTE()-st.fluss.t));
+function becken(){
+  const F = st.fluss; if(F.strich === 2){ F.strich = 3; sichern(); laut('plumps'); return fenster(blatt('Das Becken ist leer', 'becken3', '<p>Das Wasser bewegt sich noch.</p><p>Die Hexe schaut lange hinein. Dann räumt sie das Becken weg und lässt die Tür zum Garten einen Spalt offen.</p>', 'Hm.'), teich); }
+  fenster(kopf('Das Becken') + `<div class="blatt">${bild('becken'+wuchsTag())}<p>${['Sie schwimmt ganz unten, wo es am dunkelsten ist. Das Futter ist trotzdem jedes Mal weg.','Sie hat Beine bekommen. Es sind ziemlich lange Beine. Wenn du wegsiehst, sieht sie dich an.','Sie passt kaum noch hinein. Heute Nacht hat das Wasser geleuchtet, und die anderen Frösche haben nicht gequakt.'][Math.min(2, wuchsTag())]}</p></div>`, teich);
+}
+/* Er sieht zu, gut versteckt: nur draußen, höchstens einmal je Spieltag und nie zweimal hintereinander am selben Ort. Am Baumstumpf und auf den Gleisen gehört er zur gezeichneten Landschaft */
+const LAUERSTIL = {fels:'right:-24px;top:-3%;rotate:-34deg', dorn:'left:4%;bottom:11%', quelle:'left:35%;top:49%;scale:1 -1', geode:'left:1%;bottom:-3px', wiese:'right:7%;top:1%', wild:'right:13%', tief:'left:17%;top:-7px'}, LAUERORT = [...Object.keys(LAUERSTIL), 'stumpf', 'gleis'];
+const lauerfrei = o => { const F = st.fluss; return LAUERORT.includes(o) && F.strich > 1 && !F.akt && F.sicht < SICHTUNGEN && F.tag !== HEUTE()+1 && LAUERORT.indexOf(o)+1 !== F.wo && !echt; };
+const gesehen = o => { const F = st.fluss; F.sicht++; F.tag = HEUTE()+1; F.wo = LAUERORT.indexOf(o)+1; sichern(); };
+const lauertHier = (m, o) => m.er ??= lauerfrei(o) && Math.random() < .5 ? 1 : 0; // wird einmal je Minispiel ausgewürfelt; 2: war schon zu sehen
+function lauer(sicher){
+  const o = bild1 === 'mini' ? M?.h?.a : bild1 === 'wild' && inTief() ? 'tief' : bild1; if(!LAUERSTIL[o] || !lauerfrei(o) || document.hidden || dlg.open || $('lauer') || !sicher && Math.random() > .3) return;
+  gesehen(o); const n = st.fluss.sicht, w = {geode:26, wild:26+n*2, tief:44+n*2}[o] || 42+n*3, wo = o === 'wiese' ? $('gras').parentElement : $(bild1 === 'mini' ? 'mbox' : bild1), dazu = o === 'wild' ? `;top:${121-w*.8}px` : '';
+  wo.insertAdjacentHTML('beforeend', `<button id="lauer" class="${o}" data-a="lauer" aria-label="Zwei violette Augen" style="${LAUERSTIL[o]}${dazu};width:${w}px">${bild(o === 'tief' ? 'er_klebt' : 'er_lauert')}</button>`);
+  const X = $('lauer'); setTimeout(() => X.classList.add('weg'), 3400); setTimeout(() => X.remove(), 4400);
+}
+setInterval(lauer, 6000);
+/* Die Nacht, in der er sich verwandelt */
+const verwandlung = () => [['v_altar','Mitten in der Nacht sitzt jemand auf dem Altar.','','mond','tief'],['v_augen','Du kennst diese Augen. Sie haben dir die ganze Zeit zugesehen.','','raune'],['v_bricht','Es knackt. Er wird größer. Und länger. Und es hört nicht auf.','','bruch'],['v_spur','Nasse Hände laufen die Hauswand hinauf.','','plumps'],['v_laterne','„Du?“, sagt die Hexe. Sie hat das Schild noch in der Tasche.','','knarz'],['v_haus','In seiner Brust steckt ein Kristall. Er klammert sich an dein Haus, als wäre es das Einzige, was ihm je gehört hat.','','stalker']];
+function hausWache(){ fenster(blatt('Er hängt an deinem Haus', 'er_wand', `<p>Das Haus knarrt und zieht den Kopf ein. In den Fenstern flackert es violett.</p><p>Er hat etwas mit deinen Fröschen gemacht. Zwei von ihnen sehen dich an, und ihre Augen sind leer.</p>${wahl('hauskampf', 'Das Haus verteidigen', 'Noch nicht')}`, ''), teich); }
+function hausKampf(){
+  if(st.fluss.akt !== 1 || st.run) return; teamwahl('Das Haus verteidigen', () => {
+    const da = st.frogs.filter(id => !st.team.includes(id)).sort(() => Math.random()-.5), arm = [...da.filter(id => FROSCH[id].sel === 'selten' || FROSCH[id].nur), ...da].slice(0,2).map(id => gebannt(mitK(id,'a'), st.baum));
+    st.run = {ort:'haus', hp:{}, ladung:0, pack:gepackt()}; sichern(); danach = null; dlg.close(); kaempfe(arm.length > 1 ? [arm[0],'stalker',arm[1]] : [...arm,'stalker']);
+  });
+}
+function hausSieg(s, gluecks){
+  const F = st.fluss, frei = K.u.filter(x => x.bann); F.akt = 2; F.spur = 0; st.kristall += 3; st.run = null; besuchPruefen(true); sichern(); laut('weg');
+  fenster(blatt('Er lässt los', 'er_muede', `<p>Er fällt vom Haus, bleibt einen Augenblick liegen und sieht euch an. Dann rennt er. Nicht zum Wald. <b>Nach unten.</b></p>${frei.length ? `<p>Die Augen von ${reihung(frei.map(x => x.n))} sind wieder klar. Schon auf dem Heimweg weiß niemand mehr, was passiert ist.</p>` : ''}<p>In den Dielen stecken drei <b>Magiekristalle</b>, dazu ${s} Magiestaub.</p>${gluecks}<p>Durch den Garten führt eine <b>nasse Spur</b>.</p>${wahl('spur', 'Der Spur folgen')}`, ''), teich);
+}
+/* Die Spur: fünf stille Orte, an jedem tippt man die Abdrücke nacheinander an. Der Ort wird gespeichert */
+const SPUR = [[6,'Durch die Wildnis','Die Abdrücke sind noch nass. Alles ist still, sogar die Grillen.'],[7,'Das Loch hinab','Er ist nicht geklettert. Er ist gesprungen.'],[7,'Durch die Kristallhöhle','Die Kristalle, an denen er vorbeigekommen ist, sind dunkel geworden.'],[11,'Den Fluss entlang','Die Kaulquappen schwimmen alle in dieselbe Richtung. Sie zeigen dir den Weg.'],[11,'Bis ans Ende','Hier werden die Abstände kürzer. Er ist gegangen, nicht mehr gerannt.']], SCHRITT = [[24,86],[42,74],[27,61],[47,49],[33,37],[52,27]];
+let tritt = 0;
+function spur(){ if(st.fluss.akt !== 2 || st.run) return; danach = null; if(dlg.open) dlg.close(); if(st.fluss.spur >= SPUR.length) return offeneTuer(); tritt = 0; zeige('spur'); Musik.ort('tief'); malSpur(); }
+function malSpur(){
+  const [n, titel, text] = SPUR[st.fluss.spur], um = st.fluss.spur % 2; $('spurtitel').textContent = titel; $('spurtext').textContent = text; $('spurbild').style.backgroundImage = `url("${szene(n)}")`;
+  $('spurbild').innerHTML = SCHRITT.slice(0, tritt+1).map(([x,y],i) => `<button class="${i < tritt ? 'war' : ''}" data-a="tritt" data-id="${i}" ${i < tritt ? 'disabled' : ''} aria-label="Nasser Abdruck" style="left:${um ? 88-x : x}%;top:${y}%;--s:${1.15-i*.11};--w:${(i%2 ? 24 : -14)*(um ? -1 : 1)}deg">${bild('abdruck')}</button>`).join('');
+}
+function trittAuf(i){ if(bild1 !== 'spur' || +i !== tritt) return; laut('plumps'); if(++tritt < SCHRITT.length) return malSpur(); st.fluss.spur++; sichern(); spur(); }
+function offeneTuer(){
+  const F = st.fluss; F.akt = 3; F.ankh = 1; sichern(); laut('knarz');
+  fenster(blatt('Er hat sie offen gelassen', 'flusstuer_auf', '<p>Die Tür am Ende des Flusses steht offen. In der Vertiefung steckt der Kristall aus seiner Brust. Er hat ihn sich <b>selbst herausgenommen</b>.</p><p>Du ziehst ihn heraus. Die Tür bewegt sich nicht.</p>', 'Den Kristall einstecken'), () => { laut('raune'); fenster(blatt('Der Ankh-Kristall', 'ankhkristall', `<p>Er ist warm. Tief unten, viel weiter als der Fluss, sagt eine Stimme:</p><p><b>„Lass sie offen.“</b></p><p>Dann hörst du ein Platschen. Ein großes. Und danach jemanden, der sich festhält.</p>${wahl('halle', 'Hineingehen')}`, ''), teich); });
+}
+/* Hinter der Tür: Er klammert sich an einen Felsen, und dein Team hält drei Runden lang die Riesenfische fern */
+function zurHalle(){ if(st.fluss.akt !== 3 || st.run && !inTief()) return; const los = r => { st.run = {ort:'halle', welle:0, er:ERLEBEN, hp:r.hp || {}, ladung:r.ladung || 0, pack:r.pack || gepackt()}; sichern(); halleWeiter(); }; st.run ? los(st.run) : teamwahl('Durch die Tür', () => los({})); }
+function halleWeiter(){
+  const w = st.run.welle, da = [['Der geflutete Saal','rwels','<p>Hinter der Tür steht das Wasser bis unter die Decke. Mittendrin ragt ein Felsen heraus, und daran klammert er sich fest. Er ist verletzt.</p><p>Etwas <b>Riesiges</b> zieht seine Kreise. Neben diesen Fischen sieht sogar er klein aus.</p><p>Als er dich erkennt, zuckt er zurück. Dann schaut er auf das Wasser. Dann wieder zu dir.</p>'],['Es wird enger','raal','<p>Der Wels ist fort. Er sieht deine Frösche an, als könnte er nicht zählen, wie viele es sind.</p><p>Um den Felsen legt sich etwas Langes, Glattes.</p>'],['Der Älteste von allen','uralt','<p>Das Wasser wird still. Unter euch geht ein Auge auf. Es ist größer als die Tür.</p><p>Er stellt sich auf die Hinterbeine. Diesmal stellt er sich <b>vor</b> deine Frösche.</p>']][w];
+  laut(da[1]); fenster(blatt(da[0], w === 2 ? 'uralt' : 'er_fels', `${da[2]}${w ? '' : '<p>Beschütze ihn. Alles, was deinem Team hilft, hilft auch ihm.</p>'}${wahl('hallekampf', 'Beschützt ihn!', 'Zurückziehen')}`, ''), () => { st.run = null; sichern(); teich(); });
+}
+function halleKampf(){ if(!inHalle()) return; danach = null; dlg.close(); kaempfe(HALLE[st.run.welle]); }
+function halleSieg(s, gluecks){
+  const r = st.run, F = st.fluss; r.er = Math.min(ERLEBEN, K.u.find(x => x.gast).hp+35); st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); r.welle++;
+  if(r.welle < HALLE.length){ sichern(); return fenster(blatt('Ein Atemzug Ruhe', 'er_fels', `<p>${['Der Wels dreht ab und nimmt die Strömung mit. Deine Frösche und er schnappen nach Luft.','Der Aal rutscht vom Felsen und verschwindet. Er reibt sich die Rippen und rückt ein Stück zur Seite, damit deine Frösche Platz haben.'][r.welle-1]}</p><p>Du fischst ${s} Magiestaub aus dem Wasser.</p>${gluecks}`), halleWeiter); }
+  F.akt = 4; st.kristall += 5; st.run = null; besuchPruefen(true); sichern(); entscheidungsFilm();
+}
+/* Die Entscheidung. Sie lässt sich nicht wegklicken, und wer das Spiel vorher schließt, bekommt sie beim nächsten Mal wieder */
+const entscheidungsFilm = () => zeigFilm([['e_tiefe','Das Auge schließt sich. Etwas sehr Altes sinkt zurück in die Tiefe.','','uralt','tief'],['e_finger','Seine Finger halten den Felsen noch immer fest. Sie zittern.','','plumps'],['e_froesche','Deine Frösche setzen sich zu ihm. Niemand sagt etwas.','','gesang'],['e_beugt','Dann beugt er sich hinunter. Er könnte dich einfach verschlucken.','','knarz'],['e_augen','Das böse Leuchten läuft aus seinen Augen. Das Violett bleibt. Es hat schon immer ihm gehört.','','wasser','mond']], entscheidung);
+function entscheidung(){
+  fenster(`<h2 class="mitte">Ein altes Schild</h2><img class="stube" src="${comicUri('e_schild')}" alt="Die Hexe hält ein Schild mit einem dicken Strich"><p>Die Hexe holt das kleine Schild aus der Tasche. Keine Nummer. Nur ein Strich.</p><p>„Du gehörst niemandem“, sagt sie zu ihm. „Du nicht. Keiner von euch.“ Er sieht sie an. Er wartet.</p><div class="reihe"><button class="haupt w" data-a="entscheide" data-id="5">Komm mit nach Hause</button><button class="haupt w" data-a="entscheide" data-id="6">Du bist frei</button></div>`, entscheidung);
+}
+function entscheide(a){
+  const F = st.fluss; if(F.akt !== 4) return; F.akt = +a === 5 ? 5 : 6; sichern(); danach = null; dlg.close();
+  if(erDa()) return zeigFilm([['e_kopf','Er legt den Kopf ganz vorsichtig neben ihre Hand. Er weiß nicht, wie das geht. Sie zeigt es ihm.','','mond','ende'],['e_name','Sie wischt den Strich vom Schild. Jetzt ist Platz für einen Namen.','','licht']], () => { teich(); erNamen(() => zeigFilm([['e_ritt',`„${erName()}“, sagt die Hexe. Dann geht die Sonne auf.`,'','lohn','tag']], () => { teich(); notiz(`${erName()} rollt sich um das Hexenhaus und schläft sofort ein.`); })); });
+  zeigFilm([['e_wurf','Das Schild fliegt weit hinaus und geht unter. Niemand wird es je wieder jemandem umhängen.','','plumps','mond'],['e_winkt','Am Ufer dreht er sich noch einmal um.','','gesang','tag']], () => { F.gabe = HEUTE()+1; sichern(); teich(); notiz('Am Ufer steht jetzt ein kleiner Unterschlupf. Falls er einmal zu Besuch kommt.'); });
+}
+function erNamen(weiter){ // weiter: nach der Rettung folgt noch ein Bild
+  const neu = typeof weiter === 'function'; fenster(`<div class="blatt"><h2>${neu ? 'Wie heißt du?' : 'Ein neuer Name'}</h2>${bild('er_wach')}<p>${neu ? 'Er legt den Kopf schief. Er hat noch nie darüber nachgedacht.' : 'Er hört auf jeden Namen, solange du ihn freundlich sagst.'}</p><input id="tiername" maxlength="14" value="${neu ? '' : erName()}" placeholder="Strich" aria-label="Name"><button class="haupt" data-a="zu">So heißt er</button></div>`, () => { st.fluss.name = tierName($('tiername')?.value) || erName(); sichern(); laut('brumm'); neu ? weiter() : (teich(), reittier()); });
+}
+/* Zu Hause: Er schläft um das Hexenhaus gerollt, nachts in seiner Hütte, und trottet hinterher, wenn das Haus spazieren geht */
+let erUnterwegs = false, erKette = Promise.resolve();
+const HUTTENORT = .015, erImHaus = () => st.fluss.hutte > 0 && nacht(), erPlatz = () => erImHaus() ? HUTTENORT*app.clientWidth-8 : hausOrt*app.clientWidth-16;
+const erBild = (n, zusatz='') => { const E = $('reit'); E.dataset.bild = n; E.innerHTML = bild(n)+zusatz; };
+function erZeigen(){
+  const F = st.fluss, B = $('becken'), U = $('hutte'), E = $('reit'), Kl = $('klammer'); if(F.strich === 1 && wuchsTag() >= WACHSTAGE){ F.strich = 2; sichern(); }
+  B.hidden = F.strich !== 1 && F.strich !== 2; if(!B.hidden){ B.innerHTML = bild('becken'+wuchsTag()); B.setAttribute('aria-label', 'Becken am Ufer'); }
+  Kl.hidden = F.akt !== 1; if(!Kl.hidden) Kl.innerHTML = bild('er_wand'); $('haus').classList.toggle('befallen', F.akt === 1);
+  U.hidden = !(erDa() && F.hutte || F.akt === 6); if(!U.hidden){ U.innerHTML = bild(erDa() ? 'hutte'+F.hutte : 'unterschlupf')+(erDa() && nacht() && !erUnterwegs ? '<i>z z z</i>' : ''); U.setAttribute('aria-label', erDa() ? 'Seine Hütte' : 'Ein kleiner Unterschlupf'); }
+  if(erUnterwegs) return; const da = F.akt === 6 && F.gabe !== HEUTE()+1 && HEUTE()%2 < 1 && !nacht(); E.hidden = !(F.akt === 2 || erDa() && !erImHaus() || da); E.className = F.akt === 2 ? 'spur' : erDa() ? '' : 'gast'; if(E.hidden) return;
+  E.style.transition = 'none'; if(F.akt === 2){ erBild('abdruck'); E.style.left = '40%'; E.setAttribute('aria-label', 'Eine nasse Spur'); }
+  else if(erDa()){ erBild('er_schlaf','<i>z z z</i>'); E.style.left = erPlatz()+'px'; E.setAttribute('aria-label', `${erName()} schläft am Haus`); }
+  else { erBild('er_wach'); E.style.left = '2%'; E.setAttribute('aria-label', 'Er ist zu Besuch'); }
+}
+async function erGeht(ziel, ms, n){ const E = $('reit'), von = parseFloat(E.style.left) || 0; erBild(n); E.classList.add('geht'); E.classList.toggle('rechts', ziel > von); E.style.transition = `left ${ms}ms linear`; void E.offsetWidth; E.style.left = ziel+'px'; await warte(ms); E.classList.remove('geht'); }
+// Steht das Haus auf, wacht er auf, gähnt und kommt langsam nach. Aufgeholt wird erst, wenn es sich wieder setzt
+function erFolgt(px){
+  if(!erDa()) return; if(!erUnterwegs){ erUnterwegs = true; const E = $('reit'); E.style.transition = 'none'; E.style.left = erPlatz()+'px'; E.hidden = false; E.classList.remove('rechts'); erBild('er_muede'); erKette = warte(1500); }
+  erKette = erKette.then(() => warte(700)).then(() => erGeht(px-16, Math.max(1300, Math.abs(px-16-(parseFloat($('reit').style.left) || 0))*36), 'er_muede'));
+}
+const erSchlaeft = () => { if(erUnterwegs) erKette = erKette.then(async () => { if(erImHaus()) await erGeht(erPlatz(), Math.max(1300, Math.abs(erPlatz()-(parseFloat($('reit').style.left) || 0))*36), 'er_muede'); await warte(900); erUnterwegs = false; $('reit').classList.remove('rechts'); if(bild1 === 'teich') erZeigen(); }); };
+async function ausritt(ziel){ // er holt die Hexe ab, trägt sie ein Stück und legt sich wieder hin
+  const X = $('hexenbild'), E = $('reit'), w = app.clientWidth; erUnterwegs = true; erBild('er_wach'); await warte(700);
+  await erGeht(hexeOrt*w-26, Math.max(900, Math.abs(hexeOrt*w-26-parseFloat(E.style.left))*20), 'er_lauf'); X.style.visibility = 'hidden'; E.classList.add('ritt'); laut('brumm');
+  const ms = Math.max(1200, Math.abs(ziel-hexeOrt)*w*19), L = ziel < hexeOrt; hexeOrt = ziel; tierLauf(ms, L); await erGeht(ziel*w-26, ms, 'ritt');
+  X.style.transition = 'none'; X.style.left = ziel*100+'%'; X.classList.toggle('links', L); X.style.visibility = ''; $('tier')?.classList.remove('geht'); E.classList.remove('ritt'); await erGeht(erPlatz(), Math.max(900, Math.abs(erPlatz()-parseFloat(E.style.left))*26), 'er_lauf');
+  erUnterwegs = false; E.classList.remove('rechts'); if(bild1 === 'teich') erZeigen();
+}
+function erTippen(){
+  const F = st.fluss; if(F.akt === 1) return hausWache(); if(F.akt === 2) return st.run ? notiz('Eine nasse Spur. Kehre zuerst von deinem Ausflug heim.') : fenster(blatt('Eine nasse Spur', 'abdruck', `<p>Lange Finger, weit gespreizt. Sie führen durch den Garten und in die Wildnis.</p>${wahl('spur', 'Der Spur folgen')}`, ''), teich);
+  if(erDa()){ laut('brumm'); herzen($('reit')); return reittier(); }
+  if(F.akt === 6){ const f = finde(zufall(['perle','leuchtmoos','splitter','quell']), zwischen(2,4)); F.gabe = HEUTE()+1; sichern(); laut('fund'); fenster(blatt('Er ist zu Besuch', 'er_wach', `<p>Er sitzt am Ufer und tut so, als wäre er zufällig hier. Vor deinen Füßen liegt ${f}.</p><p>Dann schaut er zum Hexenhaus. Ziemlich lange.</p>${wahl('mitkommen', 'Möchtest du bleiben?', 'Bis bald!')}`, ''), teich); }
+}
+function mitkommen(){ const F = st.fluss; if(F.akt !== 6) return; F.akt = 5; sichern(); danach = null; dlg.close(); teich(); erNamen(() => { klang(); teich(); notiz(`${erName()} rollt sich um das Hexenhaus. Er hat nur darauf gewartet, dass du fragst.`); }); }
+const hutteTippen = () => erDa() ? hutte() : fenster(kopf('Ein kleiner Unterschlupf') + `<div class="blatt">${bild('unterschlupf')}<p>Innen ist das Gras platt gedrückt. Hier schläft manchmal jemand.</p><p>Tagsüber kommt er ab und zu vorbei.</p></div>`, teich);
+const SATTELWARE = {rot:{n:'Roter Sattel'}, moos:{n:'Moossattel', s:150, z:{leuchtmoos:4}}, nacht:{n:'Nachtsattel', s:300, z:{faden:4}}};
+const kosten = W => [W.b && mal(W.b,'Brett','Bretter'), W.s && `${W.s} Magiestaub`, ...Object.entries(W.z || {}).map(([k,n]) => menge(k,n))].filter(Boolean).join(', '), leistbar = W => st.bretter >= (W.b||0) && zuchtReicht({s:W.s||0, z:W.z||{}}), zahleW = W => { st.bretter -= W.b||0; st.staub -= W.s||0; for(const z in W.z) st.ing[z] -= W.z[z]; };
+function reittier(text=''){
+  const F = st.fluss; if(!erDa()) return; fenster(kopf(erName()) + `<div class="blatt">${bild('ritt')}<p role="status">${text || zufall(['Er schläft viel. Er hat einiges nachzuholen.','Wenn das Haus spazieren geht, wacht er auf und trottet hinterher.','Kleine Fische mag er nicht. Große auch nicht.','Manchmal setzen sich die Frösche auf seinen Rücken. Er hält dann ganz still.'])}</p><p>Er kämpft nicht. Aber er kann <b>klettern</b>: Einmal pro Ausflug bringt er dich auf der Karte zu einem Ort, zu dem kein Weg führt.</p></div>
+  <h3>Sattel</h3><div class="drei moebel">${Object.entries(SATTELWARE).map(([k,W]) => { const da = F.sattel.includes(k); return `<button data-a="sattel" data-id="${k}" aria-pressed="${F.sitzt === k}" ${da || leistbar(W) ? '' : 'disabled'}>${W.n}<small>${da ? F.sitzt === k ? 'trägt er' : 'aufsetzen' : kosten(W)}</small></button>`; }).join('')}</div><p class="reihe"><button class="haupt" data-a="hutte">${F.hutte ? 'Seine Hütte' : 'Eine Hütte bauen'}</button><button data-a="ername">Umbenennen</button></p>`, teich);
+}
+function sattel(k){ const F = st.fluss, W = SATTELWARE[k]; if(!W || !erDa()) return; const neu = !F.sattel.includes(k); if(neu){ if(!leistbar(W)) return; zahleW(W); F.sattel.push(k); laut('stich'); } F.sitzt = k; sattelAn(); sichern(); reittier(neu ? 'Er dreht sich einmal im Kreis, um ihn zu sehen.' : ''); }
+function sattelAn(){ sattelFarbe = st.fluss.sitzt; delete uri.ritt; delete uri.er_lauf; }
+const hatMoebel = k => MOEBELWARE[k].b === undefined ? k !== 'schloss' || st.fluss.lohn > 0 : st.fluss.hab.includes(k);
+function hutte(text=''){
+  const F = st.fluss, n = F.hutte, N = HUTTE[n+1]; if(!erDa()) return;
+  fenster(kopf(n ? HUTTE[n].n : 'Eine Hütte für '+erName()) + (n ? `<img class="stube" src="${raumUri(n, F.moebel, nacht())}" alt="Das Innere seiner Hütte">` : `<div class="blatt">${bild('hutte1')}</div>`) + `<p role="status">${text || (n ? nacht() ? 'Er schläft. Nur seine Füße rennen ein bisschen.' : 'Er zeigt dir alles. Zweimal.' : 'Bisher schläft er neben dem Hexenhaus. Ein eigenes Dach hatte er noch nie.')}</p>
+  ${N ? `<button class="${leistbar(N) ? 'haupt' : ''}" data-a="hutteplus" ${leistbar(N) ? '' : 'disabled'}>${n ? 'Ausbauen' : 'Bauen'}: ${N.n}<small>${kosten(N)}</small></button>` : ''}
+  ${n ? Object.entries(MOEBELPLATZ).map(([p,t]) => `<h3>${t}</h3><div class="drei moebel bilder">${Object.entries(MOEBELWARE).filter(([,W]) => W.p === p).map(([k,W]) => { const da = hatMoebel(k), an = F.moebel[p] === k; return `<button data-a="moebel" data-id="${k}" aria-pressed="${an}" ${da || W.b !== undefined && leistbar(W) ? '' : 'disabled'}><img src="${moebelUri(p,k)}" alt="">${W.n}<small>${da ? an ? 'wegräumen' : 'hinstellen' : W.b === undefined ? 'fehlt noch' : kosten(W)}</small></button>`; }).join('')}</div>`).join('') : ''}<p><button data-a="reittier">Zu ${erName()}</button></p>`, teich);
+}
+function huttePlus(){ const F = st.fluss, N = HUTTE[F.hutte+1]; if(!erDa() || !N || !leistbar(N)) return; zahleW(N); F.hutte++; sichern(); laut('ast'); setTimeout(klang, 300); hutte(['','Er legt sich sofort hinein. Vier Pfosten und ein Dach, und alles davon gehört ihm.','Er klopft an die Wand. Sie klopft zurück, weil sie so dick ist.','Jetzt hat er Fenster. Er schaut hinaus, geht hinaus und schaut hinein.'][F.hutte]); }
+function moebel(k){ const F = st.fluss, W = MOEBELWARE[k], y = dlg.scrollTop; if(!W || !erDa() || !F.hutte) return; if(!hatMoebel(k)){ if(W.b === undefined || !leistbar(W)) return; zahleW(W); F.hab.push(k); laut('ast'); } else laut('blatt'); if(F.moebel[W.p] === k) delete F.moebel[W.p]; else F.moebel[W.p] = k; sichern(); hutte(); dlg.scrollTop = y; }
+// Klettern: einmal je Ausflug sind auf der nächsten Etappe alle Orte offen
+const klettert = r => r.klett === 1, kannKlettern = r => erDa() && !r.klett && r.e >= 0 && r.karte[r.e+1]?.some((_,i) => !verbunden(r.karte, r.e, r.weg[r.e], i));
+function klettern(){ const r = st.run; if(!r?.karte || !kannKlettern(r)) return; r.klett = 1; sichern(); laut('brumm'); karte(); }
+/* Die Verlorenen: wer aus dem Fluss gerettet wurde */
+function verlorene(i){
+  const F = st.fluss; if(i !== undefined && F.nr >> i & 1) return fenster(kopf('Gerettet') + `<div class="blatt">${bild('quappe_'+VERLOREN[i].q)}<p>${nummer(+i)}</p><p>${VERLOREN[i].t}</p></div><button data-a="verlorene">Zurück</button>`, bild1 === 'teich' ? teich : null);
+  const er = F.strich > 1 ? `<div class="einer">${F.akt < 4 ? '<span class="schlitze" role="img" aria-label="Zwei violette Schlitze"><i></i><i></i></span>' : bild('er_wach')}<p>${F.akt < 4 ? '' : erDa() ? `${erName()} hat jetzt einen Namen.` : 'Er ist frei.'}</p></div>` : '';
+  fenster(kopf('Die Verlorenen') + `<p>${zahlNr()} von ${VERLOREN.length} aus dem Fluss gerettet.</p><div class="buch">${VERLOREN.map((V,j) => F.nr >> j & 1 ? `<button data-a="verlorene" data-id="${j}">${bild('quappe_'+V.q)}${nummer(j)}</button>` : `<button class="neu" disabled>${bild('quappe_'+V.q)}Unbekannt</button>`).join('')}</div>${er}${F.ankh ? `<p class="fund">${bild('ankhkristall')} Der Ankh-Kristall. Er ist noch immer warm. Die Hexe legt ihn abends unter ihr Kopfkissen und weiß nicht, warum.</p>` : ''}<button data-a="buch">Zurück zum Bestiarium</button>`, bild1 === 'teich' ? teich : null);
+}
+
 const TAT = {baum:() => { if(H().samen === 1) return pflanze(); if(H().samen < 3) return notiz('Ein kleiner Keimling. Morgen sieht man mehr.'); knospe = null; hexenbaum(); }, knospe(z){ const [a,i] = z.split(':'); knospe = [a,+i]; const y = dlg.scrollTop; hexenbaum(); dlg.scrollTop = y; }, wachse, skill,
  
   sprache(l){ if(l === window.SPRACHE) return; if(gestartet) sichern(); try { localStorage.setItem('froschteich-sprache', l); } catch {} location.reload(); },
   stumm(k){ stumm[k] = !stumm[k]; try { localStorage.setItem('froschteich-stumm', JSON.stringify(stumm)); } catch {} if(k === 'musik') Musik.stumm(stumm.musik); else klang(); haus(); },
   start(){ gestartet = true; gesichert = abdruck(); besuchPruefen(); if(st.tut < 3) return tutorial(); if(st.run) weiterreisen(); else teich();
-    if(st.neuigkeit === 18){ delete st.neuigkeit; sichern(); fenster(`<div class="blatt"><h2>Neues am Teich</h2>${bild('schwfeder')}<p>Der <b>Elster</b> wurde etwas gestohlen. Wenn sie dich mag, erzählt sie dir davon.</p><p>${st.moor.blicke ? 'Im <b>Nebelmoor</b> hat sich ein Pfad geöffnet, der viel tiefer hineinführt. Dort klappert etwas.' : 'Man erzählt sich, hinter dem Nebelmoor liege noch ein <b>tieferes Moor</b>. Der Weg öffnet sich, wenn das blutrote Portal geschlossen ist.'}</p><p>Und das Spiel spricht jetzt <b>Deutsch und Englisch</b>. Umschalten kannst du auf der Startseite und im Hexenhaus.</p><button class="haupt" data-a="zu">Schön!</button></div>`, teich); }
+    if(st.neuigkeit === 20){ delete st.neuigkeit; sichern(); fenster(`<div class="blatt"><h2>Neues am Teich</h2>${bild('spalt')}<p>Tief unter der Wildnis <b>rauscht etwas</b>. ${st.hoehle.gelesen >= FLUSSNOTIZ ? 'Achte in der Kristallhöhle auf die brüchigen Wände. Eine davon ist feucht.' : `Wer genug von den alten Notizen kennt, weiß, wo man graben muss. ${st.filin ? 'Professor Filin entziffert sie nachts.' : ''}`}</p><p>Manche Dinge wurden durchgestrichen, damit sie niemand findet.</p><button class="haupt" data-a="zu">Schön!</button></div>`, teich); }
+    else if(st.neuigkeit === 19){ st.neuigkeit = 20; sichern(); fenster(`<div class="blatt"><h2>Neues am Teich</h2>${bild('froschfigur')}<p>In Baumstümpfen steckt manchmal ein <b>Schnitzklotz</b>. Daraus schnitzt du Figuren, die eine Weile Glück bringen.</p><p><b>Zäune</b> stehen jetzt am Rand der Felder, und Deko kannst du in <b>vier Richtungen</b> drehen. Tiere tragen bis zu <b>drei Kostümteile</b> auf einmal.</p><p>Auf den alten Gleisen warten <b>Rampen</b>, an den Baumstümpfen wachsen <b>Sprungpilze</b>. Und im Kampf erklärt dir der Knopf <b>Effekte</b>, was gerade wirkt.</p><button class="haupt" data-a="zu">Schön!</button></div>`, () => TAT.start()); }
+    else if(st.neuigkeit === 18){ st.neuigkeit = 19; sichern(); fenster(`<div class="blatt"><h2>Neues am Teich</h2>${bild('schwfeder')}<p>Der <b>Elster</b> wurde etwas gestohlen. Wenn sie dich mag, erzählt sie dir davon.</p><p>${st.moor.blicke ? 'Im <b>Nebelmoor</b> hat sich ein Pfad geöffnet, der viel tiefer hineinführt. Dort klappert etwas.' : 'Man erzählt sich, hinter dem Nebelmoor liege noch ein <b>tieferes Moor</b>. Der Weg öffnet sich, wenn das blutrote Portal geschlossen ist.'}</p><p>Und das Spiel spricht jetzt <b>Deutsch und Englisch</b>. Umschalten kannst du auf der Startseite und im Hexenhaus.</p><button class="haupt" data-a="zu">Schön!</button></div>`, () => TAT.start()); }
     else if(st.neuigkeit === 17){ st.neuigkeit = 18; sichern(); fenster(`<div class="blatt"><h2>Neues am Teich</h2>${bild('kristall')}<p>Endlich etwas zu tun für deine <b>Magiekristalle</b>:</p><p>Der <b>Hexenbaum</b> ist gewachsen. Jeder Ast hat neue Knospen, und ganz oben gibt es einen Ast für dein Zuhause.</p><p>Am Altar kannst du <b>weitere Zuchtbecken</b> anlegen. Legst du Kristalle zu einem Gelege, bringt das richtige Paar sicher einen Zuchtfrosch hervor.</p><p>Und den <b>Höhlenköder</b> knetest du jetzt selbst.</p><button class="haupt" data-a="zu">Schön!</button></div>`, () => TAT.start()); }
     else if(st.neuigkeit === 16){ st.neuigkeit = 17; sichern(); fenster(`<div class="blatt"><h2>Neues am Teich</h2><img src="${tierBild('katze')}" alt=""><p>Es wird gemütlich: In der <b>Werkstatt</b> gibt es viel neue Deko, jetzt nach Themen sortiert. Manche Themen öffnen sich erst mit der Geschichte.</p><p>In <b>Hochbeeten</b> ziehst du Kräuter. Setzt du zwei verschiedene zusammen, wächst etwas Neues.</p><p>Drei <b>Tiere</b> suchen ein Zuhause. Schau abends beim Hexenhaus vorbei, halte in der Wildnis die Augen offen, und stell etwas Glitzerndes auf.</p>${istDezember() ? '<p>Bis zum 31. Dezember gibt es außerdem <b>Weihnachtsdeko</b> in der Werkstatt und bei der Elster.</p>' : ''}<p>Und jede dreizehnte Nacht wird der Mond … na, das siehst du dann.</p><button class="haupt" data-a="zu">Schön!</button></div>`, () => TAT.start()); }
     else if(st.neuigkeit === 15){ st.neuigkeit = 16; sichern(); fenster(`<div class="blatt"><h2>Neues am Teich</h2>${bild('buch15')}<p><b>Zucht:</b> Zwei verschiedene Arten bekommen jetzt immer Nachwuchs. Er stärkt eine der beiden Arten, und im Bestiarium siehst du ihre Zuchtstufe. Außerdem soll es <b>neue seltene Kreuzungen</b> geben.</p><p><b>Kessel:</b> Du kannst ihn ausbauen und mehrere Tränke auf einmal brauen.</p><p><b>Knochen</b> will neuerdings jemand kaufen, der nur nachts wach ist.</p><p>${st.moor.blicke ? 'Und in der <b>Wildnis</b> wurde ein vermummter Fremder gesehen. Er scheint auf dich zu warten.' : 'Man munkelt, tief unter der Wildnis leuchte etwas. Den Weg dorthin kennt nur, wer den Tausendblick besiegt hat.'}</p>${st.hoehle.samen ? '' : '<p>Der <b>Hexenbaum</b> muss jetzt erst gepflanzt werden. Den Samen dafür hat noch niemand gefunden.</p>'}<button class="haupt" data-a="zu">Schön!</button></div>`, () => TAT.start()); }
@@ -2672,9 +3043,14 @@ const TAT = {baum:() => { if(H().samen === 1) return pflanze(); if(H().samen < 3
   },
   beet:beetTippen, saat:saatWahl, pflanzen, giessen, kraeuterbuch:() => kraeuterbuch(), werkkat:f => werkstatt('', f), baukat(f){ bauKat = f; werkzeug = null; schale(); }, tier:tierTippen, gast:gastTippen, aufnehmen, taufe, tiere:() => tiere(), begleite, tierschrank:a => tierSchrank(a), kostuem, teleskop:() => teleskop(), schnuppen, sternbuch:() => sternbuch(), linie,
   comicweiter:() => film ? filmWeiter() : comicWeiter(), tutweg:() => film ? filmWeiter(true) : tutWeg(), probe:() => probe(), probeende:() => probeEnde(),
-  zu(){ dlg.close(); }, bauen(){ bauen = true; teich(); }, baufertig(){ bauen = false; werkzeug = gewaehlt = null; teich(); },
+  zumfluss:zumFluss, flussort:flussOrt, becken, lauer(){ $('lauer')?.remove(); }, hauskampf:hausKampf, spur, zumteich:() => teich(), tritt:trittAuf, halle:zurHalle, hallekampf:halleKampf, entscheide, er:erTippen, mitkommen, huttetippen:hutteTippen, reittier:() => reittier(), sattel, ername:() => erNamen(), hutte:() => hutte(), hutteplus:huttePlus, moebel, klettern, verlorene,
+  buff(i){ const x = wirktGerade()[i]; if(x) notiz(x[2]); },
+  zu(){ dlg.close(); }, bauen(){ bauen = true; teich(); }, baufertig(){ bauen = false; werkzeug = gewaehlt = zaunWahl = null; teich(); },
   raster(){ st.raster = !st.raster; sichern(); teich(); }, nimm(id){ werkzeug = werkzeug === id ? null : id; gewaehlt = null; teich(); }, feld(i){ baue(+i); },
-  spiegeln(){ const d = st.put.find(x => x.c === gewaehlt); if(d){ d.s = d.s ? 0 : 1; sichern(); teich(); } },
+  schnitzbank, schnitze, werkstatt:() => werkstatt(), effekte, wirkbuch,
+  spiegeln(){ const d = st.put.find(x => x.c === gewaehlt), z = zaunWahl;
+    if(z){ const ring = [0,3,2,1], i = ring.indexOf(z.r), r = [1,2,3].map(n => ring[(i+n)%4]).find(r => !zaunAn(z.c, r)); if(r === undefined) return; z.r = r; } else if(d) d.s = weiter(d); else return;
+    sichern(); teich(); },
   einpacken,
   spielstand:() => spielstand(), standkopieren, standdatei(){ Geraet.speichereDatei(alsCode()); }, standoeffnen(){ Geraet.oeffneDatei(); }, standlesen(){ standFragen(ausCode($('standcode').value)); }, standladen, standalt,
   haus, museum, exponat, berichte, vorlegen, entziffern, fremderflieht:fremderFlieht, hinunter, hinauf, treffen, tor, torkampf, wildziel, rahmen, werkstatt, zimmere, hind:c => raeumeAuf(+c), hinein, wartet, zumaltar:() => gleite(0), miniraus, miniskip, sym:i => M?.sym?.(+i), wspaeter(){ W.fertig = true; teich(); },

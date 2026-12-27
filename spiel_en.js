@@ -21,11 +21,15 @@ const TLEER = {da:{}, wer:'', name:{}, kost:{}, schrank:[], tag:0, fund:null, fu
 // Teleskop. staub: Sternenstaub, fertig: vollendete Sternbilder, linie: gezogene Linien im nächsten, nacht: letzte benutzte Nacht + 1
 const SLEER = {staub:0, fertig:0, linie:0, nacht:0};
 const ZLEER = Object.fromEntries(Object.keys(ZUTAT).map(k => [k,0])), zahl = x => Math.max(0, Math.floor(+x) || 0);
+// Der verborgene Fluss, siehe dort
+const FLUSS0 = {da:0, pech:0, siege:0, tuer:0, nr:0, lohn:0, strich:0, t:0, sicht:0, tag:0, wo:0, akt:0, spur:0, ankh:0, gabe:0, hutte:0};
+const flussNeu = () => ({...FLUSS0, name:'', sattel:['rot'], sitzt:'rot', hab:[], moebel:{}});
 const neu = () => { const grid = Array(56).fill('.'); [16,17,18,23,24,25].forEach(i => grid[i]='w');
   const wild = [['unkraut',1],['unkraut',5],['unkraut',13],['unkraut',28],['unkraut',53],['stumpf',11],['stumpf',36],['fels',44]].map(([a,c]) => ({a,c}));
-  return {v:1, t:0, staub:40, lager:{seerose:0,zaun:1,stein:1}, bretter:0, knochen:{}, tut:0, hind:wild, wuchs:0, wartend:[], grid, put:[{id:'laterne',c:29,s:0}], frogs:[], seen:[], ing:{...ZLEER, kraut:4, pilz:2}, rezepte:[], traenke:{}, versuche:[], wirkt:{}, versatz:0, pack:null, futter:null, moor:{...MOORLEER}, formen:1, lehre:0, zauber:{}, zucht:{stufe:{}, leer:{}}, brut:null, baum:{}, skill:'mond', kessel:1, hoehle:{...HLEER}, tiere:structuredClone(TLEER), sterne:{...SLEER}, kbuch:{}, kat:{}, blut:0, fall:{...FLEER, stein:null}, becken:1, brut2:null, brut3:null, tief:null, filin:0, fund:{}, museum:{}, voll:0, nachzucht:1, spindel:0, rekord:0, glitzer:{}, finster:0, kristall:0, anz:{}, kann:{}, zst:{kreis:1,stern:0,salz:0}, altar:1, koeder:[], pech:0, zaehl:{schatten:0,wiesen:0,kaempfe:0,zucht:0,dachs:0,wut:0}, ziele:[], wuensche:[], erfuellt:0, kleid:{kopf:'rottuch',kleid:'pflaume',hals:'halstuch',stab:'kristallstab'}, schrank:['rottuch','pflaume','halstuch','kristallstab'], trank:2, signs:['kreis'], groggy:{}, team:[], last:Date.now(), besuch:null, naechst:Date.now()+STD/3, hag:{}, ruf:0, elster:null, wild:null, run:null, siege:0, raster:true, tipp:0}; };
+  return {v:1, t:0, staub:40, lager:{seerose:0,zaun:1,stein:1}, bretter:0, knochen:{}, tut:0, hind:wild, wuchs:0, wartend:[], grid, put:[{id:'laterne',c:29,s:0}], frogs:[], seen:[], ing:{...ZLEER, kraut:4, pilz:2}, rezepte:[], traenke:{}, versuche:[], wirkt:{}, versatz:0, pack:null, futter:null, moor:{...MOORLEER}, zaun:[], klotz:0, klotzpech:0, figur:{frosch:0, stern:0, muhme:0}, fluss:flussNeu(), formen:1, lehre:0, zauber:{}, zucht:{stufe:{}, leer:{}}, brut:null, baum:{}, skill:'mond', kessel:1, hoehle:{...HLEER}, tiere:structuredClone(TLEER), sterne:{...SLEER}, kbuch:{}, kat:{}, blut:0, fall:{...FLEER, stein:null}, becken:1, brut2:null, brut3:null, tief:null, filin:0, fund:{}, museum:{}, voll:0, nachzucht:1, spindel:0, rekord:0, glitzer:{}, finster:0, kristall:0, anz:{}, kann:{}, zst:{kreis:1,stern:0,salz:0}, altar:1, koeder:[], pech:0, zaehl:{schatten:0,wiesen:0,kaempfe:0,zucht:0,dachs:0,wut:0}, ziele:[], wuensche:[], erfuellt:0, kleid:{kopf:'rottuch',kleid:'pflaume',hals:'halstuch',stab:'kristallstab'}, schrank:['rottuch','pflaume','halstuch','kristallstab'], trank:2, signs:['kreis'], groggy:{}, team:[], last:Date.now(), besuch:null, naechst:Date.now()+STD/3, hag:{}, ruf:0, elster:null, wild:null, run:null, siege:0, raster:true, tipp:0}; };
 const BK = ['brut','brut2','brut3']; // ein Gelege je Zuchtbecken
 const tierName = s => typeof s === 'string' ? s.replace(/[^\p{L}\p{N} '-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14) : '';
+const istZaun = id => id === 'zaun' || id === 'xzaun';
 // Unvollständige oder fremde Stände dürfen das Spiel nicht zum Absturz bringen.
 function pruefe(x){
   if(!x || x.v !== 1 || !Array.isArray(x.grid) || !x.grid.length || x.grid.length % STUECK || x.grid.length > 5*STUECK) return null;
@@ -56,6 +60,8 @@ function pruefe(x){
   else if(x.anz && x.tiere === undefined && n.tut >= FERTIG) n.neuigkeit ??= 16;
   else if(x.anz && x.becken === undefined && n.tut >= FERTIG) n.neuigkeit ??= 17;
   else if(x.anz && x.fall === undefined && n.tut >= FERTIG) n.neuigkeit ??= 18;
+  else if(x.anz && x.klotz === undefined && n.tut >= FERTIG) n.neuigkeit ??= 19;
+  else if(x.anz && x.fluss === undefined && n.tut >= FERTIG) n.neuigkeit ??= 20;
   // zucht: Stufen je Art und Fehlversuche je Art oder Paar; glitzer: gefundene Glitzerarten, true heißt sichtbar
   const Z = n.zucht && typeof n.zucht === 'object' ? n.zucht : {}, nurArten = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => FROSCH[k]).map(([k,v]) => [k, f(v)]));
   n.zucht = {stufe:nurArten(Z.stufe, v => Math.min(5, zahl(v))), leer:nurArten(Z.leer, zahl)}; n.glitzer = nurArten(n.glitzer, Boolean);
@@ -92,13 +98,18 @@ function pruefe(x){
   n.kleid = s.kleid;
   n.zauber = Object.fromEntries(Object.entries(n.zauber && typeof n.zauber === 'object' ? n.zauber : {}).filter(([k,z]) => n.schrank.includes(k) && n.schrank.includes(z) && KLEID[z].zt));
   n.put = n.put.filter(d => WARE[d.id]?.art === 'deko' && d.c >= 0 && d.c < n.grid.length);
+  n.klotz = zahl(n.klotz); n.klotzpech = zahl(n.klotzpech); n.figur = Object.fromEntries(Object.keys(FIGUR).map(k => [k, zahl(n.figur?.[k])]));
+  // Zäune standen bis 0.9.1 mitten auf dem Feld, jetzt stehen sie an seinem unteren Rand
+  n.zaun = [...(Array.isArray(n.zaun) ? n.zaun : []), ...n.put.filter(d => istZaun(d.id))].map(z => ({id:z?.id, c:z?.c, r:[0,1,2,3].includes(z?.r) ? z.r : 0})).filter(z => istZaun(z.id) && z.c >= 0 && z.c < n.grid.length); n.put = n.put.filter(d => !istZaun(d.id));
   n.put.forEach(d => { const B = d.saat; if(!B) return; if(d.id !== 'beet' || !BEETKRAUT.includes(B.a) || B.b && !BEETKRAUT.includes(B.b) || !(B.t > 0)) delete d.saat; else d.saat = {a:B.a, ...(B.b && {b:B.b}), t:+B.t, ...(B.n > 0 && {n:+B.n})}; });
   const obj = o => o && typeof o === 'object' ? o : {}, Q = obj(n.tiere), arten = Object.keys(TIER).filter(a => obj(Q.da)[a]); // Namen landen in der Seite, darum nur Buchstaben und Ziffern
   n.tiere = {da:Object.fromEntries(arten.map(a => [a,1])), wer:arten.includes(Q.wer) ? Q.wer : arten[0] || '', name:Object.fromEntries(arten.map(a => [a, tierName(obj(Q.name)[a]) || TIER[a].name])), schrank:Object.keys(TIERKLEID).filter(k => Array.isArray(Q.schrank) && Q.schrank.includes(k)), kost:{}, tag:zahl(Q.tag), fund:null, futter:zahl(Q.futter), abend:zahl(Q.abend)};
-  arten.forEach(a => { const k = obj(Q.kost)[a]; if(n.tiere.schrank.includes(k)) n.tiere.kost[a] = k; });
+  arten.forEach(a => { const k = obj(Q.kost)[a]; for(const x of typeof k === 'string' ? [k] : Object.values(obj(k))) if(n.tiere.schrank.includes(x)) (n.tiere.kost[a] ??= {})[TIERKLEID[x].s] = x; }); // bis 0.9.1 trug jedes Tier nur ein Stück
   const F = Q.fund; if(F && (ZUTAT[F.z] && zahl(F.n) || zahl(F.bretter) || zahl(F.staub) || F.knochen)) n.tiere.fund = ZUTAT[F.z] ? {z:F.z, n:Math.min(9,zahl(F.n))} : F.bretter ? {bretter:Math.min(9,zahl(F.bretter))} : F.staub ? {staub:Math.min(99,zahl(F.staub))} : {knochen:1};
   n.sterne = Object.fromEntries(Object.keys(SLEER).map(k => [k, zahl(obj(n.sterne)[k])])); n.sterne.fertig = Math.min(STERNBILD.length, n.sterne.fertig); n.sterne.linie = Math.min((STERNBILD[n.sterne.fertig]?.p.length || 2)-2, n.sterne.linie);
   n.kbuch = Object.fromEntries(KATEGORIE.pflanzen.k.filter(k => obj(n.kbuch)[k]).map(k => [k,1])); n.kat = Object.fromEntries(Object.keys(KATEGORIE).filter(k => obj(n.kat)[k]).map(k => [k,1])); n.blut = zahl(n.blut);
+  { const f = obj(n.fluss), liste = a => Array.isArray(a) ? a : [], m = obj(f.moebel); n.fluss = {...Object.fromEntries(Object.keys(FLUSS0).map(k => [k, zahl(f[k])])), name:tierName(f.name), sattel:['rot','moos','nacht'].filter(k => k === 'rot' || liste(f.sattel).includes(k)), hab:Object.keys(MOEBELWARE).filter(k => liste(f.hab).includes(k)), moebel:{}}; const F = n.fluss;
+    F.sitzt = F.sattel.includes(f.sitzt) ? f.sitzt : 'rot'; F.akt = Math.min(6, F.akt); F.hutte = Math.min(HUTTE.length-1, F.hutte); F.strich = Math.min(3, F.strich); for(const p in MOEBELPLATZ) if(MOEBELWARE[m[p]]?.p === p) F.moebel[p] = m[p]; }
   return n;
 }
 let st = neu(), wolke = null, wolkeZu = false;
@@ -147,7 +158,7 @@ let bild1 = 'titel', notizZeit;
 // Eigener Schlüssel, damit der Spielstand davon unberührt bleibt
 const stumm = (() => { try { return JSON.parse(localStorage.getItem('froschteich-stumm')) || {}; } catch { return {}; } })(); Musik.stumm(!!stumm.musik);
 const laut = (n, x) => { if(!stumm.klang) Laut.spiel(n, x); }, quak = (id, l) => { if(!stumm.klang) Laut.quak(id, l); }, klang = () => laut('lohn');
-function zeige(id){ if(id !== 'kampf') Musik.ort(id === 'teich' ? teichLied() : id === 'karte' && inMoor() ? 'moor' : id === 'wild' && inTief() ? 'tief' : id); if(id !== bild1) $('notiz').hidden = true; bild1 = id; app.querySelectorAll(':scope>section').forEach(s => s.hidden = s.id !== id); }
+function zeige(id){ if(id !== 'kampf') Musik.ort(id === 'teich' ? teichLied() : id === 'karte' && inMoor() ? 'moor' : id === 'wild' && inTief() ? 'tief' : id); if(id !== bild1) $('notiz').hidden = true; bild1 = id; app.querySelectorAll(':scope>section').forEach(s => s.hidden = s.id !== id); buffs(); }
 function notiz(t){ const n = $('notiz'); n.textContent = t; n.hidden = false; clearTimeout(notizZeit); notizZeit = setTimeout(() => n.hidden = true, 3200); }
 let danach = null;
 function fenster(html, zu){ danach = zu || null; dlg.innerHTML = html; if(!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
@@ -165,7 +176,7 @@ const FUNKEL = `<span class="funkel">${'<i></i>'.repeat(5)}</span>`;
 const froschBild = (id, s=stern(id)) => { const b = bild(formName(id, s)), f = s > 1 ? b.replace('<img',"<img class=\"form\"") : b; return glanz1(id) ? `<span class="glitz">${f}${FUNKEL}</span>` : f; };
 let aufstieg = null; // zuletzt aufgestiegene Art, bis ihre Verwandlung gezeigt wurde
 let glitzerfund = null; // Art, die gerade zum ersten Mal glitzernd aufgetaucht ist
-function glitzerWurf(id, chance){ if(id in st.glitzer || Math.random() >= chance) return ''; st.glitzer[id] = true; glitzerfund = id; return ` <b>Wait a moment … it glitters!</b> Nobody has ever seen a colour like that. You can switch it on and off in the bestiary at any time.`; }
+function glitzerWurf(id, chance){ if(id in st.glitzer || Math.random() >= chance*(figurAn('stern') ? FIGURMAL.stern : 1)) return ''; st.glitzer[id] = true; glitzerfund = id; return ` <b>Wait a moment … it glitters!</b> Nobody has ever seen a colour like that. You can switch it on and off in the bestiary at any time.`; }
 function fundBild(id){
   if(glitzerfund === id){ glitzerfund = aufstieg = null; setTimeout(() => laut('glitzer'), 250); return `<div class="glitzerfund">${froschBild(id)}</div>`; }
   if(aufstieg?.id !== id) return bild(id);
@@ -181,8 +192,8 @@ const mitK = (id, w, g=gelernt(id)) => ({id, stern:stern(id), zucht:zuchtstufe(i
 const faehigkeit = id => kannText(kaempfer(id))[0];
 const mal = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
 const kristalle = n => mal(n, "magic crystal", "magic crystals");
-const glueck = p => { if(Math.random() >= p*beuteMal()) return ''; st.kristall++; return `<p class="fund">${bild('kristall')} A <b>magic crystal</b> sparkles among it all!</p>`; };
-const eichenfrosch = () => imFinstern() && Math.random() < .15*glueckBlut() ? seltener() : wilder('eiche');
+const glueck = p => { if(Math.random() >= p*beuteMal()*irrMal()) return ''; st.kristall++; return `<p class="fund">${bild('kristall')} A <b>magic crystal</b> sparkles among it all!</p>`; };
+const eichenfrosch = () => imFinstern() && Math.random() < .15*glueckFrosch() ? seltener() : wilder('eiche');
 const VERSCHENKT = DEKOWARE.filter(k => !WARE[k].stufe); // Seltenes gibt es nur bei der Elster selbst
 const HAB = {w:"water tiles", f:"forest floor tiles", s:"sand tiles", r:"rock tiles", m:"moor tiles", k:"crystal ground tiles"}, LEBT = {w:"Water", f:"Forest Floor", s:"Sand", r:"Rock", m:"Moor", k:"Crystal Ground"}, BODEN_ARTEN = Object.keys(HAB);
 const kennt = k => k === 'trank' || (TRANK[k].von ? st.kessel > 2 && TRANK[k].von.every(kennt) : st.rezepte.includes(k)), hat = k => k === 'trank' ? st.trank : st.traenke[k] || 0;
@@ -233,6 +244,8 @@ const frei = h => st.grid.map((g,i) => g === h && i !== ALTAR ? i : -1).filter(i
 const nacht = () => uhr(spielzeit()).p >= .5;
 // Blutmond gibt es erst, wenn man das Nebelmoor kennt. Er verdoppelt die Chance auf seltene Frösche und den Preis der Muhmen
 const blutHeute = () => !!st.moor.pfad && blutTag(HEUTE()), blut = () => nacht() && blutHeute(), klar = () => nacht() && klarTag(HEUTE()), glueckBlut = () => blut() ? 2 : 1;
+// figur: frosch und stern wirken bis zu einem Zeitpunkt, muhme zählt vorbereitete Ausflüge
+const figurAn = k => k === 'muhme' ? st.figur.muhme > 0 : st.figur[k] > Date.now(), glueckFrosch = () => glueckBlut()*(figurAn('frosch') ? FIGURMAL.frosch : 1), irrMal = () => st.run?.irre ? FIGURMAL.muhme : 1;
 const teichLied = () => !nacht() ? 'tag' : blut() ? 'blut' : 'teich';
 // Himmel, Gestirne und Licht nachführen, rechts am Beutel vorbei; zwischen zwei Aufrufen gleitet alles per CSS
 function tageslicht(){
@@ -275,7 +288,10 @@ const AKT = {
 };
 // Manche Deko sieht je nach Tag oder Stunde anders aus
 const dekoBild = id => id === 'steinhaufen' ? ['steinhaufen','steinhaufen1','steinhaufen2'][HEUTE()%3] : id === 'advent' ? 'advent'+adventKerzen() : id === 'daemmerblume' && Math.abs(uhr(spielzeit()).p%.5-.25) < .13 ? 'daemmerzu' : id;
-const EIGEN = ['vogelhaus','beet','teleskop'], hatDeko = id => st.put.some(d => d.id === id), besitzt = id => (st.lager[id]||0)+st.put.filter(d => d.id === id).length;
+// Drehen. s: 0 vorn, 1 vorn gespiegelt, 2 von hinten, 3 und 4 die beiden Seiten. Ohne eigene Seitenansicht wird nur gespiegelt
+const drehbar = id => !!BILD[id+'_s'], weiter = d => drehbar(d.id) ? {0:3, 3:2, 2:4, 4:0}[d.s] ?? 3 : d.s ? 0 : 1;
+const ansicht = d => { const s = drehbar(d.id) ? d.s : d.s ? 1 : 0, h = BILD[d.id+'_h']; return {n:s > 2 ? d.id+'_s' : s === 2 && h ? d.id+'_h' : dekoBild(d.id), m:s === 1 || s === 4 || s === 2 && !h ? "transform:scaleX(-1)" : ''}; };
+const EIGEN = ['vogelhaus','beet','teleskop'], hatDeko = id => [...st.put, ...st.zaun].some(d => d.id === id), besitzt = id => (st.lager[id]||0)+[...st.put, ...st.zaun].filter(d => d.id === id).length;
 const akt = {}, dekoAuf = c => st.put.find(d => d.c === c), rufbar = d => AKT[d.id] || d.id === 'kessel' || d.id === 'matroschka';
 const spielen = c => Object.keys(akt).filter(id => akt[id].c === c), aktOk = id => { const a = akt[id], d = a && dekoAuf(a.c); return !!d && d.id === a.d && !bauen && wach(id); };
 const freierPlatz = d => { const A = AKT[d.id]; if(!A || A.nachts && !nacht()) return -1; const weg = spielen(d.c).map(id => akt[id].i); return A.p.findIndex((_,i) => !weg.includes(i)); };
@@ -283,13 +299,15 @@ const freierPlatz = d => { const A = AKT[d.id]; if(!A || A.nachts && !nacht()) r
 function lageVon(id){
   const c = ort[id], a = akt[id];
   if(!a) return {l:(sx(c)+.05)*zelle, t:(zeile(c)+hoehe(c))*zelle, w:.9*zelle, z:zeile(c)+2, k:badet(c) ? 'bad' : ''};
-  const A = AKT[a.d]; let [dx,u] = A.p[a.i];
+  const A = AKT[a.d], s = dekoAuf(a.c)?.s || 0, nah = Math.abs(A.p[a.i][0]) < .4; let [dx,u] = A.p[a.i], kl = A.k;
+  if(s > 2 && nah){ u += Math.sign(dx)*.08; dx *= .25; if(kl === 'faehrt' || kl === 'rutscht') kl = 'sitzt'; } // von der Seite sitzen zwei hintereinander
+  if(kl === 'rutscht' && s) kl += ' um';
   if(Math.abs(dx) > .4 && (sx(c)+.5+dx-A.b/2 < 0 || sx(c)+.5+dx+A.b/2 > stuecke()*7)) [dx,u] = A.p.length > 1 ? [0, zeile(c) > 6 ? .98 : 1.18] : [-dx,u]; // am Rand des Grundstücks
-  return {l:(sx(c)+.5+dx-A.b/2)*zelle, t:(zeile(c)+u-.92*A.b)*zelle, w:A.b*zelle, z:zeile(c)+2, k:'spielt '+A.k};
+  return {l:(sx(c)+.5+dx-A.b/2)*zelle, t:(zeile(c)+u-.92*A.b)*zelle, w:A.b*zelle, z:zeile(c)+(s === 2 && nah && a.d === 'bank' ? 0 : 2), k:'spielt '+kl};
 }
 const lageStil = L => `left:${L.l}px;top:${L.t}px;width:${L.w}px;z-index:${L.z};`;
-const SPIELBILD = {haeuschen:() => bild('haeuschen_an'), schaukel:() => bild('schaukel_leer')+bild('schaukel_sitz').replace('<img',"<img class=\"sitz\""), mondspiegel:() => '<img class="spiegel" alt="">'};
-const dekoBau = d => `<button class="deko zst tu ${d.id}" data-c="${d.c}" data-a="${bauen?'':'rufe'}" data-id="${d.c}" aria-label="${WARE[d.id].n}, call a frog" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><span class="dreh" style="${d.s?"transform:scaleX(-1)":''}"><img class="ruhig" src="${bildUri(dekoBild(d.id))}" alt="">${SPIELBILD[d.id] ? `<span class="belebt">${SPIELBILD[d.id]()}</span>` : ''}</span>${'<i></i>'.repeat(3)}</button>`;
+const SPIELBILD = {haeuschen:() => bild('haeuschen_an'), schaukel:d => { const q = d.s > 2 ? '_s' : ''; return bild('schaukel_leer'+q)+bild('schaukel_sitz'+q).replace('<img',"<img class=\"sitz\""); }, mondspiegel:() => '<img class="spiegel" alt="">'};
+const dekoBau = d => `<button class="deko zst tu ${d.id} ${d.s > 1 ? 's'+d.s : ''} ${d.s > 1 && d.id !== 'schaukel' && !(d.id === 'klore' && d.s === 2) ? 'seitlich' : ''}" data-c="${d.c}" data-a="${bauen?'':'rufe'}" data-id="${d.c}" aria-label="${WARE[d.id].n}, call a frog" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><span class="dreh" style="${ansicht(d).m}"><img class="ruhig" src="${bildUri(ansicht(d).n)}" alt="">${SPIELBILD[d.id] && (!(d.s > 1) || d.id === 'schaukel') ? `<span class="belebt">${SPIELBILD[d.id](d)}</span>` : ''}</span>${'<i></i>'.repeat(3)}</button>`;
 function dekoStand(c){
   const el = $('feld').querySelector(`.tu[data-c="${c}"]`); if(!el) return; const wer = spielen(c);
   el.classList.toggle('an', wer.length > 0); el.classList.toggle('zwei', wer.length > 1); el.classList.toggle('gold', wer.length > 1 && !!paarVon(...wer)); el.classList.toggle('schlaf', nacht());
@@ -304,6 +322,10 @@ function hinzu(id, d){
   const alt = akt[id]?.c; delete akt[id]; if(alt !== undefined) dekoStand(alt);
   if(AKT[d.id]) akt[id] = {c:d.c, d:d.id, i:freierPlatz(d), bis:Date.now()+AKT[d.id].ms*(.8+Math.random()*.5)}; // zuletzt gesetzt, damit freierPlatz den Frosch nicht mitzählt
   ort[id] = d.c; ruecke(id);
+}
+// Zwei Frösche, aus denen ein Zuchtfrosch werden kann. Was noch fehlt, kommt zuerst
+function goldPaar(){
+  const P = Object.entries(PAAR).filter(([,Q]) => Q.every(f => st.frogs.includes(f) && wach(f) && !akt[f])), neu = P.filter(([z]) => !meine().includes(z)); return P.length ? zufall(neu.length ? neu : P)[1] : null;
 }
 function aufhoeren(id){
   const {c, d} = akt[id]; delete akt[id]; dekoStand(c);
@@ -364,13 +386,13 @@ function teich(){
   if(bauen) schale();
   if(!bauen) wachsen();
   // Nur einmal aufbauen, damit das Haus beim Neuzeichnen nicht mitten im Schritt stehen bleibt.
-  if(!$('haus')) $('kopf').innerHTML = `${himmelBau()}<div id="ufer">${horizont(huegel)}<button id="baum" data-a="baum" aria-label="Look at the witch’s tree"></button><div class="h" id="haus" style="left:${hausOrt*100}%"><div class="bein">${bild('bein')}</div><div class="bein">${bild('bein')}</div><button class="rumpf" data-a="haus" aria-label="Go into the witch’s house">${bild('huette')}<span id="schlaefer"></span></button></div><button id="gast" hidden></button><button id="tier" data-a="tier" hidden></button><button class="x" id="hexenbild" style="left:${hexeOrt*100}%" data-a="schrank" aria-label="Change the witch’s outfit"></button></div><button class="beutel" data-a="inventar" aria-label="Open the bag">${bild('tasche')}<i></i>${bild('staub')}<span id="staubzahl"></span>${bild('kristall')}<span id="kristallzahl"></span></button>`;
-  zieheAn(); $('hexenbild').innerHTML = bild('hexe'); tierMorgen(); tierZeigen();
+  if(!$('haus')) $('kopf').innerHTML = `${himmelBau()}<div id="ufer">${horizont(huegel)}<button id="baum" data-a="baum" aria-label="Look at the witch’s tree"></button><button id="hutte" data-a="huttetippen" hidden></button><button id="becken" data-a="becken" hidden></button><button id="reit" data-a="er" hidden></button><div class="h" id="haus" style="left:${hausOrt*100}%"><div class="bein">${bild('bein')}</div><div class="bein">${bild('bein')}</div><button class="rumpf" data-a="haus" aria-label="Go into the witch’s house">${bild('huette')}<span id="schlaefer"></span></button><button id="klammer" data-a="er" aria-label="He is clinging to your house" hidden></button></div><button id="gast" hidden></button><button id="tier" data-a="tier" hidden></button><button class="x" id="hexenbild" style="left:${hexeOrt*100}%" data-a="schrank" aria-label="Change the witch’s outfit"></button></div><button class="beutel" data-a="inventar" aria-label="Open the bag">${bild('tasche')}<i></i>${bild('staub')}<span id="staubzahl"></span>${bild('kristall')}<span id="kristallzahl"></span></button>`;
+  zieheAn(); $('hexenbild').innerHTML = bild('hexe'); tierMorgen(); tierZeigen(); erZeigen();
   $('teich').classList.toggle('advent', istDezember());
   const wuchs = Math.min(4, Math.ceil(knospen()/5)+(knospen() > 14)); const S = st.hoehle.samen; $('baum').hidden = st.tut < FERTIG || !S; $('baum').setAttribute('aria-label', S < 2 ? "Loose Soil" : S < 3 ? "A little seedling" : "Look at the witch’s tree"); $('baum').className = S < 3 ? 'w0' : 'w'+wuchs; $('baum').innerHTML = S < 3 ? bild(S < 2 ? 'erdfleck' : 'saatfleck')+(S < 2 ? '<i class="punkt"></i>' : '') : bild('baum'+wuchs)+(Object.keys(BAUM).some(bezahlbar) ? '<i class="punkt"></i>' : '');
   $('staubzahl').textContent = st.staub; $('kristallzahl').textContent = st.kristall;
   const eule = nacht() && st.filin; elsterHeute(); $('nav').innerHTML = [['laterne',"Decorate",'bauen'],['teich',"Bestiary",'buch'],eule ? ['uhu',"Filin",'laden'] : [elsterHeute().art === 'weg' ? 'feder' : schlaeft() ? 'elsterschlaf' : elsterHeute().art ? 'elsterrot' : 'elster',"Magpie",'laden'],['kessel',"Cauldron",'kessel']].map(([b,t,a]) => `<button data-a="${a}" class="${a === 'laden' && flug ? 'flug' : ''}">${bild(b)}${t}${a === 'buch' && zielFertig().length || eule && a === 'laden' && (funde() || leseBar() || filinFeder() && (!st.fall.tag || HEUTE() >= st.fall.tag)) || a === 'laden' && elsterHeute().art !== 'weg' && !schlaeft() && (st.elster.geschenk || st.wuensche.some(wunschOk) || elsterHeute().art !== 'rot' && fallOffen() && (!st.fall.an || st.fall.da)) ? "<i class=\"punkt\" aria-label=\"Something is ready\"></i>" : ''}</button>`).join(''); flug = false;
-  $('los').textContent = st.run ? inMoor() ? "Continue in the Misty Moor" : inTief() ? "Continue in the cave" : imBau() ? "Continue in the badger’s den" : inKrone() ? "Continue in the Treetop" : imFinstern() ? "Continue in the darkness" : "Continue in the Great Oak" : st.tut < FERTIG ? `To the Great Oak with 3 frogs` : st.moor.pfad ? "Great Oak" : "To the Hollow Oak"; $('zurwildnis').textContent = st.moor.pfad ? "Wilds" : "Into the Wilds"; $('zurwildnis').hidden = !st.siege || !!st.run; $('los').classList.toggle('glimmt', !!st.finster && !st.run || imFinstern()); $('zummoor').hidden = !st.moor.pfad || !!st.run;
+  $('los').textContent = st.run ? inMoor() ? "Continue in the Misty Moor" : inTief() ? "Continue in the cave" : imBau() ? "Continue in the badger’s den" : inKrone() ? "Continue in the Treetop" : inFluss() ? "Continue by the river" : inHalle() ? "Back through the door" : imFinstern() ? "Continue in the darkness" : "Continue in the Great Oak" : st.tut < FERTIG ? `To the Great Oak with 3 frogs` : st.moor.pfad ? "Great Oak" : "To the Hollow Oak"; $('zurwildnis').textContent = st.moor.pfad ? "Wilds" : "Into the Wilds"; $('zurwildnis').hidden = !st.siege || !!st.run; $('los').classList.toggle('glimmt', !!st.finster && !st.run || imFinstern()); $('zummoor').hidden = !st.moor.pfad || !!st.run;
   zelle = Math.floor(Math.min(R.clientWidth/7, R.clientHeight/8.25)); // oben bleibt Luft, weil Deko und badende Frösche über ihr Feld hinausragen
   const n = stuecke(), F = $('feld'), key = st.grid.join(''); if(key !== bodenKey){ bodenKey = key; bodenBilder = LAGE.slice(0,n).map((_,i) => `url("${boden(i,st.grid)}")`); }
   F.style.cssText = `--z:${zelle}px;width:${zelle*7*n}px;height:${zelle*8}px;margin-top:${zelle*.25}px;background-size:${zelle*7}px 100%;background-repeat:no-repeat;background-position:${LAGE.slice(0,n).map(x => `${(x-links(n))*7*zelle}px 0`).join(',')};background-image:${bodenBilder.join(',')}`;
@@ -380,12 +402,13 @@ function teich(){
   h += st.put.filter(d => WARE[d.id].licht).map(d => `<div class="schein" data-c="${d.c}" style="--licht:${WARE[d.id].licht};${pos(d.c,2.6,-.9)}height:${zelle*2.6}px"></div>`).join('');
   h += `<button id="altar" data-a="altar" aria-label="${st.koeder.some(Boolean) ? "Altar with bait" : "Altar"}" style="${pos(ALTAR,1.35,-.1)}z-index:4">${reif() ? "<b>A bite!</b>" : e ? `<b>+${e} dust</b>` : ''}${altarBild()}</button>`; reifGezeigt = reif();
   if(!bauen) BK.forEach((k,i) => { const B = st[k]; if(!B) return; const F = brutFertig(B), c = BRUTORT[i]; h += `<button class="gelege" id="gelege${i ? i+1 : ''}" data-a="zucht" data-id="${k}" aria-label="Spawn${F ? ", something is wriggling" : ''}" style="left:${sx(c)*zelle}px;top:${(zeile(c)+.06)*zelle}px;width:${.92*zelle}px;z-index:${F ? 13 : 5}">${F ? "<b>Hatched!</b>" : ''}${bild(brutBild(B))}</button>`; }); brutGezeigt = brutSchluessel();
-  h += st.put.filter(d => WARE[d.id].zeichen).map(d => `<button class="deko zst" data-c="${d.c}" data-a="${bauen?'':'zstein'}" data-id="${WARE[d.id].zeichen}" aria-label="${WARE[d.id].n}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(d.id)}" alt="" style="${d.s?"transform:scaleX(-1)":''}"></button>`).join('');
-  h += st.put.filter(d => d.id === 'vogelhaus').map(d => `<button class="deko zst vh" data-c="${d.c}" data-a="${bauen?'':'vogelhaus'}" aria-label="Bird house${st.futter ? " with food" : ''}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(d.id)}" alt="" style="${d.s?"transform:scaleX(-1)":''}">${st.futter ? `<img class="futter" src="${bildUri('t_'+st.futter.k)}" alt="">` : ''}</button>`).join('');
+  h += st.put.filter(d => WARE[d.id].zeichen).map(d => `<button class="deko zst" data-c="${d.c}" data-a="${bauen?'':'zstein'}" data-id="${WARE[d.id].zeichen}" aria-label="${WARE[d.id].n}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="" style="${ansicht(d).m}"></button>`).join('');
+  h += st.put.filter(d => d.id === 'vogelhaus').map(d => `<button class="deko zst vh" data-c="${d.c}" data-a="${bauen?'':'vogelhaus'}" aria-label="Bird house${st.futter ? " with food" : ''}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="" style="${ansicht(d).m}">${st.futter && !(d.s > 1) ? `<img class="futter" src="${bildUri('t_'+st.futter.k)}" alt="">` : ''}</button>`).join('');
   h += st.put.filter(d => d.id === 'beet').map(beetBau).join(''); beetGezeigt = beetSchluessel();
-  h += st.put.filter(d => d.id === 'teleskop').map(d => `<button class="deko zst teleskop" data-c="${d.c}" data-a="${bauen?'':'teleskop'}" aria-label="Telescope" style="${pos(d.c,.98,-.18)}height:${zelle*1.06}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(d.id)}" alt="" style="${d.s?"transform:scaleX(-1)":''}"></button>`).join('');
+  h += st.put.filter(d => d.id === 'teleskop').map(d => `<button class="deko zst teleskop" data-c="${d.c}" data-a="${bauen?'':'teleskop'}" aria-label="Telescope" style="${pos(d.c,.98,-.18)}height:${zelle*1.06}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="" style="${ansicht(d).m}"></button>`).join('');
+  h += st.zaun.map(zaunBau).join('');
   h += st.put.filter(rufbar).map(dekoBau).join('');
-  h += st.put.filter(d => !WARE[d.id].zeichen && !EIGEN.includes(d.id) && !rufbar(d)).map(d => `<div class="deko ${d.id}" data-c="${d.c}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><img src="${bildUri(dekoBild(d.id))}" alt="${WARE[d.id].n}" style="${d.s?"transform:scaleX(-1)":''}">${d.id === 'maske' ? '<i></i><i></i>' : d.id === 'nebelkerze' ? `<img class="nhaende" src="${bildUri('nhaende')}" alt="">` : ''}</div>`).join('');
+  h += st.put.filter(d => !WARE[d.id].zeichen && !EIGEN.includes(d.id) && !rufbar(d)).map(d => `<div class="deko ${d.id}" data-c="${d.c}" style="${pos(d.c,.92,-.12)}height:${zelle}px;z-index:${zeile(d.c)+1}"><img src="${bildUri(ansicht(d).n)}" alt="${WARE[d.id].n}" style="${ansicht(d).m}">${d.id === 'maske' && !(d.s > 1) ? '<i></i><i></i>' : d.id === 'nebelkerze' ? `<img class="nhaende" src="${bildUri('nhaende')}" alt="">` : ''}</div>`).join('');
   Object.keys(akt).forEach(id => { if(!st.frogs.includes(id) || !aktOk(id)) delete akt[id]; });
   st.frogs.forEach(id => { const c = ort[id]; if(akt[id]) return; if(!(c >= 0 && !AKT[dekoAuf(c)?.id] && !brutAuf(c) && (imKessel(c) ? !bauen : st.grid[c] === FROSCH[id].h))) ort[id] = setze(id); });
   h += st.frogs.map(id => { const L = lageVon(id); return `<button class="frosch ${wach(id)?'':'groggy'} ${L.k}" data-a="${bauen?'':'steck'}" data-id="${id}" id="f_${id}" aria-label="${FROSCH[id].n}" style="${lageStil(L)}${bauen?";pointer-events:none;opacity:.55":''}">${froschBild(id)}${'<i class="blub"></i>'.repeat(4)}</button>`; }).join('');
@@ -441,7 +464,7 @@ setInterval(() => {
   Object.keys(akt).filter(id => !aktOk(id) || vorbei(id)).forEach(aufhoeren);
   const id = zufall(st.frogs.filter(id => wach(id) && !akt[id])); if(!id) return;
   // Höchstens zwei Drittel spielen gleichzeitig, der Rest hüpft wie gewohnt umher
-  const lockt = st.put.filter(d => freierPlatz(d) >= 0), d = lockt.length && Object.keys(akt).length < Math.ceil(st.frogs.length*2/3) && Math.random() < .4 && zufall(lockt); if(d) return hinzu(id, d);
+  const lockt = st.put.filter(d => freierPlatz(d) >= 0), d = lockt.length && Object.keys(akt).length < Math.ceil(st.frogs.length*2/3) && Math.random() < .4 && zufall(lockt); if(d?.id === 'bank' && !spielen(d.c).length && Math.random() < 1/3){ const P = goldPaar(); if(P) return P.forEach(f => hinzu(f, d)); } if(d) return hinzu(id, d);
   const vorher = ort[id]; ort[id] = setze(id);
   if(ort[id] === vorher && badet(vorher)) return; // bleibt noch im Kessel sitzen
   ruecke(id);
@@ -469,12 +492,12 @@ async function hausSpaziert(){
   unterwegs = true;
   const neuer = zufall(weit(HAUSPLATZ).filter(p => !amBaum(p, 88) && p !== hausOrt && !imWeg(p, hexeOrt))) ?? zufall(weit(HAUSPLATZ).filter(p => !amBaum(p, 88) && p !== hausOrt)), umweg = zufall(weit(HAUSPLATZ).filter(p => !amBaum(p, 88) && p !== hausOrt && p !== neuer));
   H.classList.add('steht'); await warte(1700);
-  for(const p of [umweg, neuer]){
+  for(const p of [umweg, neuer]){ erFolgt(p*app.clientWidth);
     const ms = Math.max(900, Math.abs(p-hausOrt)*app.clientWidth*26);
     H.classList.add('geht'); H.style.transition = `left ${ms}ms linear`; H.style.left = p*100+'%'; hausOrt = p;
     await warte(ms); H.classList.remove('geht'); await warte(600);
   }
-  H.classList.remove('steht'); await warte(1500); unterwegs = false; gastOrt();
+  H.classList.remove('steht'); erSchlaeft(); await warte(1500); await erKette; unterwegs = false; gastOrt();
   return true;
 }
 (function hausUhr(ms){ setTimeout(async () => hausUhr(await hausSpaziert() ? 35000+Math.random()*35000 : 5000), ms); })(12000);
@@ -484,7 +507,8 @@ async function hexeSpaziert(){
   const X = $('hexenbild');
   if(!X || unterwegs || bild1 !== 'teich' || dlg.open || document.hidden || matchMedia("(prefers-reduced-motion:reduce)").matches) return false;
   const ziel = zufall(weit([.03,.12,.21,.3,.39,.51,.6,.7,.8]).filter(p => !amBaum(p, 50) && Math.abs(p-hexeOrt) > .08 && !imWeg(hausOrt, p))); if(ziel === undefined) return false;
-  unterwegs = true; const ms = Math.max(900, Math.abs(ziel-hexeOrt)*app.clientWidth*24);
+  unterwegs = true; if(erDa() && !erUnterwegs && !erImHaus() && Math.abs(ziel-hexeOrt) > .15 && Math.random() < .4){ await ausritt(ziel); unterwegs = false; return true; }
+  const ms = Math.max(900, Math.abs(ziel-hexeOrt)*app.clientWidth*24);
   X.classList.toggle('links', ziel < hexeOrt); X.classList.add('geht');
   X.style.transition = `left ${ms}ms linear`; X.style.left = ziel*100+'%'; const L = ziel < hexeOrt; hexeOrt = ziel; tierLauf(ms, L);
   await warte(ms); X.classList.remove('geht'); $('tier')?.classList.remove('geht'); unterwegs = false;
@@ -493,24 +517,45 @@ async function hexeSpaziert(){
 (function hexenUhr(ms){ setTimeout(async () => hexenUhr(await hexeSpaziert() ? 15000 : 4000), ms); })(5000);
 
 let bauKat = '';
+/* Zäune stehen auf der Kante eines Feldes. r: 0 unten, 1 rechts, 2 oben, 3 links. Dieselbe Kante gehört zwei Feldern, darum wird sie zum Vergleichen vereinheitlicht */
+let zaunWahl = null, tipp = null;
+const kante = (c, r) => { const x = sx(c), y = zeile(c), n = stuecke(); return r === 2 && y ? feldNr(x,y-1,n)+':0' : r === 3 && x ? feldNr(x-1,y,n)+':1' : c+':'+r; };
+const zaunAn = (c, r) => st.zaun.find(z => kante(z.c,z.r) === kante(c,r));
+function feldKante(e){ // die nächste Kante unter dem Finger, d: Abstand in Feldern
+  const q = $('feld').getBoundingClientRect(), x = (e.clientX-q.left)/zelle, y = (e.clientY-q.top)/zelle, fx = x-Math.floor(x), fy = y-Math.floor(y), w = [1-fy, 1-fx, fy, fx], r = w.indexOf(Math.min(...w)); return {c:feldBei(e), r, d:w[r]};
+}
+const zaunNah = e => { const k = feldKante(e), z = k.c >= 0 && zaunAn(k.c,k.r); return z && k.d < (dekoAuf(k.c) ? .16 : .3) ? z : null; };
+function zaunBau(z){
+  const x = sx(z.c), y = zeile(z.c), quer = z.r%2 === 0, W = quer ? 1 : 24/72, H = (quer ? 64 : 116)/72, X = quer ? x : x+(z.r === 1)-W/2, Y = quer ? y+(z.r === 0 ? 1 : .3)-58/72 : y+1-112/72, L = WARE[z.id].licht;
+  return (L ? `<div class="schein" style="--licht:${L};left:${(X+W/2-.9)*zelle}px;top:${(Y+H/2-.9)*zelle}px;width:${1.8*zelle}px;height:${1.8*zelle}px"></div>` : '')+`<div class="deko zaun ${zaunWahl === z ? 'gewz' : ''}" style="left:${X*zelle}px;top:${Y*zelle}px;width:${W*zelle}px;height:${H*zelle}px;z-index:${quer ? y+(z.r === 0 ? 2 : 1) : y+2}"><img src="${bildUri(z.id+(quer ? '_q' : '_l'))}" alt="${WARE[z.id].n}"></div>`;
+}
 function schale(){
   const alle = [...BODEN_ARTEN, ...DEKO].filter(k => st.lager[k] > 0), inKat = (k, f) => f === 'boden' ? WARE[k].art === 'boden' : WARE[k].kat === f, kats = ['boden', ...Object.keys(KATEGORIE)].filter(f => alle.some(k => inKat(k,f)));
   if(!kats.includes(bauKat)) bauKat = ''; const da = bauKat ? alle.filter(k => inKat(k,bauKat)) : alle;
   $('schalenkat').hidden = kats.length < 2; $('schalenkat').innerHTML = ['', ...kats].map(f => `<button data-a="baukat" data-id="${f}" aria-pressed="${f === bauKat}">${f ? KATEGORIE[f]?.n || "Ground" : "Everything"}</button>`).join('');
   if(werkzeug && !st.lager[werkzeug]) werkzeug = null;
   $('schale').innerHTML = da.map(k => `<button data-a="nimm" data-id="${k}" aria-pressed="${werkzeug===k}">${bild(k)}${WARE[k].n} ×${st.lager[k]}</button>`).join('');
-  const d = st.put.find(x => x.c === gewaehlt), b = !d && bodenAuf(gewaehlt), w = d ? d.id : b && st.grid[gewaehlt];
-  $('bautext').textContent = w ? `${WARE[w].n} selected. Press and hold to move it.` : werkzeug ? `${WARE[werkzeug].n}: tap a tile.` : da.length ? "Tap, or press, hold and drag. Ground that is already laid can be moved too." : "Your storage is empty. Press and hold anything already in place to move it.";
-  $('sp').hidden = !d; $('ep').hidden = !w; $('rasterknopf').textContent = st.raster ? "Grid off" : "Grid on";
+  if(gewaehlt !== null || werkzeug || !st.zaun.includes(zaunWahl)) zaunWahl = null;
+  const d = st.put.find(x => x.c === gewaehlt), b = !d && bodenAuf(gewaehlt), w = zaunWahl ? zaunWahl.id : d ? d.id : b && st.grid[gewaehlt];
+  $('bautext').textContent = w ? `${WARE[w].n} selected. Press and hold to move it.` : istZaun(werkzeug) ? `${WARE[werkzeug].n}: Tap the edge of a tile.` : werkzeug ? `${WARE[werkzeug].n}: tap a tile.` : da.length ? "Tap, or press, hold and drag. Ground that is already laid can be moved too." : "Your storage is empty. Press and hold anything already in place to move it.";
+  $('sp').hidden = !d && !zaunWahl; $('sp').textContent = zaunWahl || d && drehbar(d.id) ? "Turn" : "Flip"; $('ep').hidden = !w; $('rasterknopf').textContent = st.raster ? "Grid off" : "Grid on";
 }
 const bodenAuf = i => i >= 0 && i !== ALTAR && !imWegSteht(i) && WARE[st.grid[i]]?.art === 'boden';
 function einpacken(){
+  if(zaunWahl){ st.zaun = st.zaun.filter(z => z !== zaunWahl); st.lager[zaunWahl.id] = (st.lager[zaunWahl.id]||0)+1; zaunWahl = null; sichern(); return teich(); }
   const d = st.put.find(x => x.c === gewaehlt), k = d ? d.id : bodenAuf(gewaehlt) && st.grid[gewaehlt]; if(!k) return; if(d?.saat) return notiz(VOLLESBEET); let t = '';
   if(d) st.put = st.put.filter(x => x !== d);
   else { const grund = bodenGrund('.', gewaehlt); if(grund) return notiz(grund); const neu = st.grid.map((g,j) => j === gewaehlt ? '.' : g); t = ausziehen(ziehtAus(neu, k, gewaehlt)); st.grid = neu; }
   st.lager[k] = (st.lager[k]||0)+1; gewaehlt = null; sichern(); teich(); if(t) notiz(t);
 }
 function baue(i){
+  const K = tipp && feldBei(tipp) === i ? feldKante(tipp) : {c:i, r:0, d:1};
+  if(istZaun(werkzeug)){
+    const da = zaunAn(K.c,K.r); if(da){ werkzeug = gewaehlt = null; zaunWahl = da; return teich(); }
+    st.zaun.push({id:werkzeug, c:K.c, r:K.r}); st.lager[werkzeug]--; gewaehlt = null; sichern(); return teich();
+  }
+  if(!werkzeug && tipp && zaunNah(tipp)){ gewaehlt = null; zaunWahl = zaunNah(tipp); return teich(); }
+  zaunWahl = null;
   const d = st.put.find(x => x.c === i);
   if(!werkzeug || (d && WARE[werkzeug].art === 'deko')){ gewaehlt = d || bodenAuf(i) ? i : null; werkzeug = null; return teich(); }
   if(imWegSteht(i)) return notiz("Something has to be cleared away here first.");
@@ -532,7 +577,7 @@ function baue(i){
 let griff = null, abgesetzt = 0; const VOLLESBEET = "Something is still growing in this bed. Harvest it first.";
 const bodenGrund = (k, i) => st.grid[i] === k ? "That is already here."
   : st.grid[i] === '.' ? '' : (w => w && !(w.length && st.tut < FERTIG) ? '' : w ? "Frogs live here. Make room for them somewhere else first." : "Your team lives here, and it is out and about right now.")(ziehtAus(st.grid.map((g,j) => j === i ? k : g), st.grid[i], i));
-const hindernis = (d, i) => i === d.c || i === d.von ? '' : i === ALTAR ? "The altar stands here." : imWegSteht(i) ? "Something has to be cleared away here first." : WARE[d.id].art === 'boden' && d.id === 'w' && st.put.find(x => x.c === i)?.saat ? VOLLESBEET : WARE[d.id].art === 'boden' ? d.von >= 0 ? st.grid[i] === d.id ? "That is already here." : '' : bodenGrund(d.id, i) : st.put.some(x => x.c === i) ? "Something already stands here."
+const hindernis = (d, i) => istZaun(d.id) ? '' : i === d.c || i === d.von ? '' : i === ALTAR ? "The altar stands here." : imWegSteht(i) ? "Something has to be cleared away here first." : WARE[d.id].art === 'boden' && d.id === 'w' && st.put.find(x => x.c === i)?.saat ? VOLLESBEET : WARE[d.id].art === 'boden' ? d.von >= 0 ? st.grid[i] === d.id ? "That is already here." : '' : bodenGrund(d.id, i) : st.put.some(x => x.c === i) ? "Something already stands here."
   : !!WARE[d.id].nass !== (st.grid[i] === 'w') ? (WARE[d.id].nass ? "That belongs on the water." : "That needs solid ground.") : '';
 // Ein liegender Boden zieht um. Ist das Ziel belegt, tauschen beide, so verliert kein Frosch seinen Platz
 function bodenUmzug(von, i){
@@ -578,11 +623,11 @@ const wischEnde = e => { if(!wisch || e.pointerId !== wisch.id) return; if(wisch
 addEventListener('pointerup', wischEnde); addEventListener('pointercancel', wischEnde);
 $('feld').addEventListener('pointerdown', e => {
   if(!bauen || griff || !e.isPrimary || e.button) return;
-  const c = feldBei(e), boden = c >= 0 && c !== ALTAR && !imWegSteht(c) && WARE[st.grid[c]]?.art === 'boden', d = st.put.find(x => x.c === c) || boden && {id:st.grid[c], c:-1, von:c}; if(!d) return;
+  tipp = e; const c = feldBei(e), Z = !werkzeug && zaunNah(e), boden = c >= 0 && c !== ALTAR && !imWegSteht(c) && WARE[st.grid[c]]?.art === 'boden', d = Z ? {id:Z.id, c:-1, zaun:Z} : st.put.find(x => x.c === c) || boden && {id:st.grid[c], c:-1, von:c}; if(!d) return;
   const g = griff = {d, id:e.pointerId, x:e.clientX, y:e.clientY, s0:$('feldrahmen').scrollLeft, letzt:e, hoch:false};
   g.uhr = setTimeout(() => {
     if(griff !== g) return;
-    g.hoch = true; werkzeug = null; gewaehlt = d.von >= 0 ? null : d.c; schale(); if(d.von >= 0){ geistAn(g); $('bautext').textContent = `${WARE[d.id].n}: drag it to another tile.`; $('feld').querySelector(`.zelle[data-id="${d.von}"]`)?.classList.add('weg'); }
+    g.hoch = true; werkzeug = null; gewaehlt = d.von >= 0 || d.zaun ? null : d.c; schale(); if(d.zaun){ geistAn(g); $('bautext').textContent = `${WARE[d.id].n}: Drag it to the edge of a tile.`; } if(d.von >= 0){ geistAn(g); $('bautext').textContent = `${WARE[d.id].n}: drag it to another tile.`; $('feld').querySelector(`.zelle[data-id="${d.von}"]`)?.classList.add('weg'); }
     try { $('feld').setPointerCapture(g.id); } catch {}
     ziehe(g.letzt);
   }, 280);
@@ -614,8 +659,9 @@ const absetzen = e => {
   const i = e.type === 'pointerup' ? feldBei(e) : -1, grund = i < 0 ? '' : hindernis(g.d, i);
   if(g.geist){
     const k = g.d.id; g.geist.remove();
+    if(g.d.zaun){ const K = i >= 0 && feldKante(e); if(K && !zaunAn(K.c,K.r)) Object.assign(g.d.zaun, {c:K.c, r:K.r}); zaunWahl = g.d.zaun; gewaehlt = null; sichern(); return teich(); }
     if(g.d.von >= 0){ const t = i >= 0 && i !== g.d.von && !grund ? bodenUmzug(g.d.von, i) : grund; gewaehlt = null; teich(); if(t) notiz(t); return; }
-    if(i >= 0 && !grund && st.lager[k] > 0){ werkzeug = k; baue(i); werkzeug = null; gewaehlt = WARE[k].art === 'deko' ? i : null; }
+    if(i >= 0 && !grund && st.lager[k] > 0){ werkzeug = k; tipp = e; baue(i); werkzeug = null; gewaehlt = WARE[k].art === 'deko' && !istZaun(k) ? i : null; }
     else if(e.type === 'pointerup' && Math.hypot(e.clientX-g.x, e.clientY-g.y) < 12) werkzeug = k; // nur lange getippt
     teich(); if(grund) notiz(grund);
     return;
@@ -632,7 +678,7 @@ $('feld').addEventListener('contextmenu', e => { if(bauen) e.preventDefault(); }
 /* ---------- Bestiarium, Team, Kessel ---------- */
 function buch(){
   const alle = Object.keys(FROSCH), natur = NATUR, ids = alle.filter(id => natur.includes(id) || HOEHLENART.includes(id) && st.hoehle.da || MOORART.includes(id) && st.moor.tief || meine().includes(id)), hatM = meine().filter(moorArt).length, hatH = meine().filter(tiefArt).length, hatN = meine().filter(id => natur.includes(id)).length, hatZ = meine().filter(id => FROSCH[id].nur === 'zucht').length, z = zielFertig().length;
-  fenster(kopf("Bestiary") + `<p>${hatN} of ${natur.length} species researched${hatZ ? ` and ${mal(hatZ,"bred frog","bred frogs")}` : ''}${hatH ? `, plus ${mal(hatH,"cave frog","cave frogs")}` : ''}${hatM ? `, plus ${hatM} from the Deep Misty Moor` : ''}${meine().includes('blick') ? ` ${hatH || hatM ? "and" : ", plus"} one from beyond the portal` : ''}. Tap an entry.</p><p><button class="${z?'haupt':''}" data-a="ziele">Research goals${z ? ` (${z} ready)` : ''}</button></p><div class="buch">${ids.map(id => { const k = meine().includes(id); return `<button class="${k?stern(id)>5?'gold':'':'neu'}" data-a="steck" data-id="${id}">${k ? froschBild(id) : bild(id)}${k || st.seen.includes(id) ? FROSCH[id].n : "Unknown"}${k ? zeigSterne(id)+(zuchtOk() && zuechtbar(id) ? `<small class="zpunkte" aria-label="Breeding level ${zuchtstufe(id)} of 5">Bred ${zuchtstufe(id)}/5</small>` : '') : ''}</button>`; }).join('')}</div>`, bild1 === 'teich' ? teich : null);
+  fenster(kopf("Bestiary") + `<p>${hatN} of ${natur.length} species researched${hatZ ? ` and ${mal(hatZ,"bred frog","bred frogs")}` : ''}${hatH ? `, plus ${mal(hatH,"cave frog","cave frogs")}` : ''}${hatM ? `, plus ${hatM} from the Deep Misty Moor` : ''}${meine().includes('blick') ? ` ${hatH || hatM ? "and" : ", plus"} one from beyond the portal` : ''}. Tap an entry.</p><p><button class="${z?'haupt':''}" data-a="ziele">Research goals${z ? ` (${z} ready)` : ''}</button> <button data-a="wirkbuch">Status effects</button>${st.fluss.nr || st.fluss.strich ? " <button data-a=\"verlorene\">The Lost Ones</button>" : ''}</p><div class="buch">${ids.map(id => { const k = meine().includes(id); return `<button class="${k?stern(id)>5?'gold':'':'neu'}" data-a="steck" data-id="${id}">${k ? froschBild(id) : bild(id)}${k || st.seen.includes(id) ? FROSCH[id].n : "Unknown"}${k ? zeigSterne(id)+(zuchtOk() ? `<small class="zpunkte" aria-label="Breeding level ${zuchtstufe(id)} of 5">Bred ${zuchtstufe(id)}/5</small>` : '') : ''}</button>`; }).join('')}</div>`, bild1 === 'teich' ? teich : null);
 }
 // Forschungsketten: Erst wenn eine Stufe abgeholt ist, erscheint die nächste. lohn: Zahl der Kristalle oder ein Dekostück; da: erst sichtbar, wenn man davon weiß
 const tiefArt = id => HOEHLENART.includes(id) || TIEFENART.includes(id), moorArt = id => MOORART.includes(id) || id === 'bolot', NATUR = Object.keys(FROSCH).filter(id => !eigeneSterne(id) && !tiefArt(id) && !moorArt(id)), ARTEN = () => meine().filter(id => NATUR.includes(id)).length, REZEPTE = () => REZEPT.filter(kennt).length, METER = () => Math.floor(st.rekord/METERPX), HOECHST = () => Math.max(0, ...meine().map(stern));
@@ -681,7 +727,7 @@ function steck(id, team){
   const s = stern(id), Zs = zuchtstufe(id), Zb = ZUCHT[Zs], plusZ = n => n ? `<small>+${n} bred</small>` : '', w = werte(id, s, Zs, st.baum), [kn, kt] = kannText(kaempfer(id));
   fenster((ausTeam ? kopf(F.n).replace("data-a=\"zu\" aria-label=\"Close\"", "data-a=\"teamzurueck\" aria-label=\"Back to team selection\"") : kopf(F.n)) + `${meine().length > 1 ? `<div class="blattern"><button data-a="blaettern" data-id="${nachbar(id,-1)}" aria-label="Previous frog">‹</button><span>${Object.keys(FROSCH).filter(f => meine().includes(f)).indexOf(id)+1} of ${meine().length}</span><button data-a="blaettern" data-id="${nachbar(id,1)}" aria-label="Next frog">›</button></div>` : ''}<div class="blatt ${s > 5 ? 'gold' : ''}">${froschBild(id)}${s > 1 ? `<div class="formen" role="group" aria-label="Forms so far">${Array.from({length:s}, (_,i) => `<button data-a="form" data-id="${id}${i+1}" aria-pressed="${i+1 === s}" aria-label="${i > 4 ? "Master class" : "Form with "+mal(i+1,"star","stars")}">${froschBild(id,i+1)}</button>`).join('')}</div>` : ''}${id in st.glitzer ? `<p><button data-a="glanz" data-id="${id}" aria-pressed="${glanz1(id)}">${glanz1(id) ? "Show normal colour" : "Show glittering"}</button></p>` : ''}${wach(id) ? '' : `<p>Recovering at the altar for another ${minuten(id)} min.</p>${st.trank ? `<button class="haupt" data-a="wecken">${st.frogs.filter(f => !wach(f)).length > 1 ? "Give a healing potion and wake everyone" : "Give a healing potion and wake it"} (have ${st.trank})</button>` : "<p>You have no healing potion right now.</p>" + (ausTeam ? '' : "<button class=\"haupt\" data-a=\"kessel\">To the witch’s cauldron</button>")}`}<div class="werte"><div><b>${w.l}</b>Life${plusZ(Zb.l)}</div><div><b>${w.k}</b>Strength${plusZ(Zb.k)}</div><div><b>${w.t}</b>Speed${plusZ(Zb.t)}</div></div>
   <p>${zeigSterne(id)}<br>${s > 5 ? "This species is fully researched." : `${st.anz[id]} of ${schwellen(id)[s]} frogs until ${s > 4 ? "master class" : `star ${s+1}`}`}</p><div class="lade"><i style="width:${s > 5 ? 100 : st.anz[id]/schwellen(id)[s]*100}%"></i></div>
-  ${zuechtbar(id) && (Zs || zuchtOk()) ? `<p class="zstufe">Breeding level ${Zs} of 5${Zs < 5 ? `, next: ${ZUCHTTEXT[Zs+1]}` : ''}</p><div class="fuenf" aria-hidden="true">${[1,2,3,4,5].map(n => `<i class="${n <= Zs ? 'an' : ''}"></i>`).join('')}</div>` : ''}
+  ${Zs || zuchtOk() ? `<p class="zstufe">Breeding level ${Zs} of 5${Zs < 5 ? `, next: ${ZUCHTTEXT[Zs+1]}` : ''}</p><div class="fuenf" aria-hidden="true">${[1,2,3,4,5].map(n => `<i class="${n <= Zs ? 'an' : ''}"></i>`).join('')}</div>` : ''}
   <dl><dt>${kn}</dt><dd>${kt}</dd><dt>Mutation</dt><dd>${F.mut}</dd><dt>Trait</dt><dd>${F.art}${s > 4 ? `. ${s > 5 ? F.eig6 : F.eig}` : ", helps from 5 stars"}</dd><dt>Habitat</dt><dd>${LEBT[F.h]}, ${F.sel}</dd><dt>Note</dt><dd>${F.txt}${s > 1 ? ' '+F.txt2 : ''}</dd>${s > 3 ? `<dt>Trail</dt><dd>${F.spur}</dd>` : ''}</dl>${s > 2 && s < 6 ? `<img class="skizze" src="${fetzen(id)}" alt="Torn charcoal sketch of an unknown shape">` : ''}<p>${obdachlos(id) ? `It is waiting for ${FELDER} free ${HAB[F.h]}.` : ausTeam ? "<button class=\"haupt\" data-a=\"teamzurueck\">Back to team selection</button>" : `<button data-a="ritualfrosch" data-id="${id}">To the altar ritual</button>`}</p></div>`, ausTeam ? teamZurueck : bild1 === 'teich' ? teich : null);
 }
 /* Höchstens drei Tränke passen in die Tasche. Sie bleiben im Vorrat, bis sie im Kampf gebraucht werden. */
@@ -760,7 +806,7 @@ function inventar(text=''){
   const fach = (t, a) => a.length ? `<h3>${t}</h3><div class="vorrat">${a.map(([b,n,name,txt,,k]) => `<div>${bild(b)}<b>${n}</b> ${name}<small>${txt}</small>${k ? benutzen(k) : ''}</div>`).join('')}</div>` : '', lager = art => Object.keys(WARE).filter(k => WARE[k].art === art && st.lager[k] > 0).map(k => [k, st.lager[k], WARE[k].n, WARE[k].txt]);
   const tr = Object.keys(TRANK).filter(k => hat(k) > 0).map(k => ['t_'+k, hat(k), TRANK[k].n, TRANK[k].txt, TRANK[k].futter, k]);
   const h = (funde() || st.hoehle.seiten > st.hoehle.gelesen || st.hoehle.samen === 1 ? fach("Finds", [...Object.keys(st.fund).filter(k => st.fund[k]).map(k => [k, st.fund[k], k === 'knochen' ? "Bones" : FUND[k].n, st.filin ? "Show this to Professor Filin at night." : "Someone should identify this."]), ...(st.hoehle.seiten > st.hoehle.gelesen ? [['buch15', st.hoehle.seiten-st.hoehle.gelesen, st.hoehle.seiten-st.hoehle.gelesen > 1 ? "Book pages" : "Book page", "Barely readable. Perhaps someone can decipher it."]] : []), ...(st.hoehle.samen === 1 ? [['same', 1, "Strange Seed", "There is a patch of loose soil on the bank of your pond."]] : [])]) : '') + fach("Ingredients", Object.keys(ZUTAT).filter(k => st.ing[k]).map(k => [zbild(k), st.ing[k], ZUTAT[k].n, ZUTAT[k].wo])) + fach("Potions", tr.filter(x => !x[4])) + fach("Bird food", tr.filter(x => x[4])) + fach("Baits", lager('koeder')) + fach("Ground", lager('boden')) + fach("Decorations", lager('deko')) + (st.bretter ? fach("Workshop", [['holz', st.bretter, st.bretter === 1 ? "plank" : "planks", "For building in the witch’s house."]]) : '');
-  fenster(kopf("Your bag") + (text ? `<p role="status"><b>${text}</b></p>` : '') + `<p>${st.staub.toLocaleString('en-GB')} magic dust and ${kristalle(st.kristall)}</p>${h || "<p>Otherwise it is still empty.</p>"}`, bild1 === 'teich' ? teich : null);
+  fenster(kopf("Your bag") + (text ? `<p role="status"><b>${text}</b></p>` : '') + `<p>${st.staub.toLocaleString('en-GB')} magic dust and ${kristalle(st.kristall)}</p>${figurZeit() ? `<p><b>Active now.</b> ${figurZeit()}</p>` : ''}${st.klotz ? fach("From the forest", [['klotz', st.klotz, st.klotz > 1 ? "Carving Blocks" : "Carving Block", "Carve it into a figurine in the workshop."]]) : ''}${h || "<p>Otherwise it is still empty.</p>"}`, bild1 === 'teich' ? teich : null);
 }
 /* Vogelhaus: eine Portion Futter pro Spieltag, sie wirkt am nächsten Morgen */
 const FUTTER = Object.keys(TRANK).filter(k => TRANK[k].futter);
@@ -828,14 +874,14 @@ function altarBlatt(text=''){
 let bk = 'brut', mitKristall = false; // das gerade geöffnete Becken; ob Kristalle ins Wasser kommen
 const brutZeit = () => ast(st.baum,'bluete',4) ? STD/3 : STD/2, brutTeil = (B=st[bk]) => Math.min(1, (Date.now()-B.t)/brutZeit()), brutFertig = (B=st[bk]) => !!B && brutTeil(B) >= 1, brutBild = (B=st[bk]) => 'laich'+(brutFertig(B) ? 2 : brutTeil(B) < .45 ? 0 : 1);
 const irgendeinsFertig = () => BK.some(k => brutFertig(st[k])), brutSchluessel = () => BK.map(k => st[k] ? brutBild(st[k]) : '').join();
-const zuchtOk = () => st.moor.buch && st.altar > 1, zuechtbar = id => FROSCH[id]?.nur !== 'portal', darfBrueten = (a, b) => zuechtbar(a) && zuechtbar(b) && st.frogs.includes(a) && st.frogs.includes(b) && (a !== b || stern(a) > 1);
+const zuchtOk = () => st.moor.buch && st.altar > 1, darfBrueten = (a, b) => st.frogs.includes(a) && st.frogs.includes(b) && (a !== b || stern(a) > 1);
 const zuchtReicht = K => st.staub >= K.s && Object.entries(K.z).every(([z,n]) => st.ing[z] >= n);
 let elter = null;
 function zucht(text){
   if(!zuchtOk()) return fenster(kopf("Breeding") + `<div class="blatt">${bild('zuchtbuch')}<p>${st.moor.buch ? "The altar is still too weak for spawn. Upgrade it to level 2." : "The witch doesn’t know how that works yet. Perhaps there is a book about it somewhere."}</p><button data-a="altarblatt">Back to the altar</button></div>`, teich);
   if(st[bk]){ const {a,b,t,k} = st[bk], F = brutFertig();
     return fenster(kopf("The Spawn") + `<div class="blatt">${bild(brutBild())}<p>${a === b ? FROSCH[a].n : `${FROSCH[a].n} and ${FROSCH[b].n}`}</p>${k ? `<p class="fund">${bild('kristall')} ${k} magic crystals sparkle between the eggs.</p>` : ''}${F ? "<p>Something is wriggling in the water!</p><button class=\"haupt\" data-a=\"schluepfen\">Take a look</button>" : `<p>${brutTeil() < .45 ? "The spawn lies still in the warm water." : "Little tadpoles are darting about."} ${Math.max(1, Math.ceil((t+brutZeit()-Date.now())/6e4))} min left.</p><div class="lade"><i style="width:${brutTeil()*100}%"></i></div>${st.spindel ? spindelZeile() : ''}`}${text ? `<p role="status">${text}</p>` : ''}</div>${st.becken > 1 ? "<button data-a=\"zucht\">To the breeding pools</button>" : ''}`, teich); }
-  elter = null; const da = st.frogs.filter(zuechtbar);
+  elter = null; const da = st.frogs;
   fenster(kopf("Breeding") + `<p>Who shall have offspring? Your frogs stay perfectly healthy and cheerful.</p><div class="buch">${da.map(id => `<button data-a="elter" data-id="${id}">${froschBild(id)}${FROSCH[id].n}<small>Level ${zuchtstufe(id)} of 5</small></button>`).join('')}</div><p><button data-a="zucht">To the breeding pools</button></p>`, teich);
 }
 // Übersicht über alle Becken; jedes trägt ein eigenes Gelege
@@ -847,7 +893,7 @@ function beckenBlatt(text=''){
 function beckenbau(){ const N = BECKEN[st.becken]; if(!zuchtOk() || !N || !kannZahlen(N)) return; zahle(N); st.becken++; sichern(); laut('wasser'); klang(); beckenBlatt(`The <b>${BECKENNAME[st.becken-1]}</b> is filled and nice and warm.`); }
 function elternwahl(id){
   if(!zuchtOk() || st[bk] || !st.frogs.includes(id)) return; elter = id; mitKristall = false;
-  fenster(kopf(FROSCH[id].n) + `<div class="blatt">${froschBild(id)}</div><p>With whom?</p><div class="buch">${[id, ...st.frogs.filter(f => f !== id && zuechtbar(f))].map(f => `<button class="${f === id && stern(id) > 1 ? 'haupt' : ''}" data-a="paar" data-id="${f}" ${darfBrueten(id,f) ? '' : 'disabled'}>${froschBild(f)}${f === id ? "Same species" : FROSCH[f].n}<small>${f === id ? stern(id) > 1 ? zuchtstufe(id) < 5 ? `Level ${zuchtstufe(id)+1}: ${ZUCHTTEXT[zuchtstufe(id)+1]}` : "All levels reached" : "needs 2 stars" : `Breeding level ${zuchtstufe(f)} of 5`}</small></button>`).join('')}</div><p><button data-a="zucht" data-id="${bk}">Back</button></p>`, teich);
+  fenster(kopf(FROSCH[id].n) + `<div class="blatt">${froschBild(id)}</div><p>With whom?</p><div class="buch">${[id, ...st.frogs.filter(f => f !== id)].map(f => `<button class="${f === id && stern(id) > 1 ? 'haupt' : ''}" data-a="paar" data-id="${f}" ${darfBrueten(id,f) ? '' : 'disabled'}>${froschBild(f)}${f === id ? "Same species" : FROSCH[f].n}<small>${f === id ? stern(id) > 1 ? zuchtstufe(id) < 5 ? `Level ${zuchtstufe(id)+1}: ${ZUCHTTEXT[zuchtstufe(id)+1]}` : "All levels reached" : "needs 2 stars" : `Breeding level ${zuchtstufe(f)} of 5`}</small></button>`).join('')}</div><p><button data-a="zucht" data-id="${bk}">Back</button></p>`, teich);
 }
 function paarwahl(b){
   const a = elter; if(!a || !darfBrueten(a,b) || st[bk]) return; const K = zuchtKosten(a,b,zuchtstufe(a)), n = zuchtstufe(a), gleich = a === b;
@@ -908,7 +954,7 @@ function koeder(k){ if(!(st.lager[k] > 0) || st.koeder[platzNr]) return;
   st.lager[k]--; const flink = st.wirkt.locke; delete st.wirkt.locke; st.koeder[platzNr] = {k, t:Date.now()-(st.tut === 4 || flink ? KOEDERZEIT : koederFlink()*6e4), ...(flink && {doppelt:1})}; sichern(); if(flink) return altarBlatt("The scent of the Luring Elixir drifts deep into the forest. Something is wriggling already!"); if(st.tut === 4) return altarBlatt("The bait has barely been put out, and something is wriggling already!"); altarBlatt(`${WARE[k].n} is ready. In ${30-koederFlink()} minutes it is worth taking a look, even if you close the game.`); }
 function nachsehen(i){
   const k = st.koeder[i]; if(!fertigK(k)) return;
-  const a = st.tut === 4 ? {id:'unke', pech:0} : anbiss(k.k, st.grid, st.frogs, st.pech, (k.doppelt ? 2 : 1)*glueckBlut()); st.pech = a.pech;
+  const a = st.tut === 4 ? {id:'unke', pech:0} : anbiss(k.k, st.grid, st.frogs, st.pech, (k.doppelt ? 2 : 1)*glueckFrosch()); st.pech = a.pech;
   if(!a.id){ if(k.doppelt) st.wirkt.locke = true; st.koeder[i] = null; st.lager[k.k] = (st.lager[k.k]||0)+1; sichern(); return altarBlatt("Nobody took the bait because the right habitat is missing. You get the bait back."); } st.koeder[i] = null; const t = fange(a.id); if(st.tut === 4) st.tut = 5; sichern(); begegnung(a.id, t, teich);
 }
 function ritual(){
@@ -946,7 +992,7 @@ function zauf(z){ const p = ZEICHENPREIS[st.zst[z]+1]; if(!st.zst[z] || !p || !k
 
 /* ---------- Kleiderschrank der Hexe ---------- */
 let fach = 'kopf';
-function zieheAn(){ hexenKleid = st.kleid; delete uri.hexe; }
+function zieheAn(){ hexenKleid = st.kleid; delete uri.hexe; sattelAn(); }
 const kannNaehen = k => Object.entries(KLEID[k].z).every(([z,n]) => st.ing[z] >= n);
 // Welche Zauber gerade wirken: die an den getragenen Stücken, jeder zählt nur einmal
 const traegt = z => Object.values(st.kleid).some(k => st.zauber[k] === z), gelernteZ = () => st.schrank.filter(k => KLEID[k].zt);
@@ -1244,12 +1290,12 @@ function wuensche(){
 }
 function neuerWunsch(schon){
   const alle = [{t:'ing',k:'kraut',n:8,s:30}, {t:'ing',k:'pilz',n:6,s:30}, ...st.frogs.filter(id => stern(id) < 3 && !eigeneSterne(id)).map(k => ({t:'stern', k, n:stern(k)+1, s:stern(k) > 1 ? 120 : 50})),
-    ...VERSCHENKT.filter(k => !st.put.some(d => d.id === k)).map(k => ({t:'deko', k, s:WARE[k].p+15}))].filter(w => !schon(w));
+    ...VERSCHENKT.filter(k => !hatDeko(k)).map(k => ({t:'deko', k, s:WARE[k].p+15}))].filter(w => !schon(w));
   const w = alle.length ? zufall(alle) : {t:'ing', k:'kraut', n:12, s:45};
   if(w.t !== 'deko' && Math.random() < .25){ w.d = zufall(VERSCHENKT); delete w.s; }
   return w;
 }
-const wunschOk = w => w.t === 'ing' ? st.ing[w.k] >= w.n : w.t === 'stern' ? stern(w.k) >= w.n : st.put.some(d => d.id === w.k);
+const wunschOk = w => w.t === 'ing' ? st.ing[w.k] >= w.n : w.t === 'stern' ? stern(w.k) >= w.n : hatDeko(w.k);
 const wunschText = w => w.t === 'ing' ? `Bring me ${w.n} ${INGN[w.k]}.` : w.t === 'stern' ? `Show me in the bestiary: ${FROSCH[w.k].n} with ${w.n} stars.` : `Put this up at your pond: ${WARE[w.k].n}.`;
 function wunschliste(text=''){
   if(schlaeft()) return laden();
@@ -1306,10 +1352,10 @@ function neuesLand(){
 }
 
 /* ---------- Wegekarte ---------- */
-const PUNKT = {muhmen:['k_muhmen',"Hut"], irrlicht:['k_irrlicht',"Will-o’-the-Wisp"], kampf:['k_kampf',"Fight"], wiese:['k_wiese',"Meadow"], haendler:['elster',"Magpie"], truhe:['k_truhe',"Chest"], frosch:['k_frosch',"Frog"], boss:['k_boss',"Old Fox"], rast:['k_rast',"Rest"], schatz:['schatz',"Treasure"]};
+const PUNKT = {retten:['k_retten',"Rescue"], muhmen:['k_muhmen',"Hut"], irrlicht:['k_irrlicht',"Will-o’-the-Wisp"], kampf:['k_kampf',"Fight"], wiese:['k_wiese',"Meadow"], haendler:['elster',"Magpie"], truhe:['k_truhe',"Chest"], frosch:['k_frosch',"Frog"], boss:['k_boss',"Old Fox"], rast:['k_rast',"Rest"], schatz:['schatz',"Treasure"]};
 // Finstere Rieseneiche: st.finster ist 1, sobald man sie entdeckt hat, und 2 nach dem ersten Sieg über den Schattenwolf
 const imFinstern = () => !!st.run?.finster, inTiefmoor = () => !!st.run?.tiefm, inKrone = () => st.run?.ort === 'krone', beuteMal = () => imFinstern() || inTiefmoor() || st.run?.doppelt ? 2 : 1;
-const imBau = () => st.run?.ort === 'bau', inWild = () => ['wild','tief'].includes(st.run?.ort), inMoor = () => st.run?.ort === 'moor', tobt = () => [1,2,4].includes(st.moor.phase), wahn = () => tobt() ? 4 : wahnStufe(st.moor.macht), stuetz = () => STUETZ[st.run?.stuetz]; // solange Ritual oder Portal toben, bleibt der Wahnsinn ganz oben
+const imBau = () => st.run?.ort === 'bau', inWild = () => ['wild','tief'].includes(st.run?.ort), inMoor = () => st.run?.ort === 'moor', tobt = () => [1,2,4].includes(st.moor.phase), wahn = () => tobt() || st.run?.irre ? 4 : wahnStufe(st.moor.macht), stuetz = () => STUETZ[st.run?.stuetz]; // solange Ritual oder Portal toben, bleibt der Wahnsinn ganz oben
 const rastHeilt = () => ast(st.baum,'quelle',2) ? 15 : 10;
 const hpVon = id => Math.min(hpMax(id), st.run.hp[id] ?? hpMax(id));
 // Im Moor zeigt der Nebel nur den nächsten Schritt; eine Laterne reicht eine Etappe weiter
@@ -1318,16 +1364,16 @@ const sicht = e => { const r = st.run, w = r.e+Math.max(0, weitsicht()-!!r.tiefm
 const FLUESTERN = [[], ["Did you hear that too?","Something blinks in the reeds."], ["The birches are looking at you. Have they always done that?","Someone whispers your name. They pronounce it wrong."], ["Don’t go home. You are already there.","The mist has teeth. No. Yes.","It was looking at you the whole time."], ["IT HAS GROWN SO BIG. THANKS TO YOU.","Count the frogs. Count them again.","The sky blinked."]];
 function karte(){
   if(st.run.wahl) return tuerWahl();
-  const krone = inKrone(), tm = inTiefmoor(), r = st.run, W = $('weg'), n = r.karte.length, bau = imBau(), moor = inMoor(), fin = imFinstern(), w = moor && !tm ? wahn() : 0, dunkel = tm || nacht(); Musik.wahn(tm ? 1 : w); zeige('karte');
-  $('karte').className = moor ? 'moor w'+w+(tm ? ' hoch' : '') : krone ? 'krone' : bau ? 'bau' : fin ? 'finster' : ''; $('karte').style.setProperty('--moor', moor ? `url("${r.portal ? jenseits() : moorbild(tm ? 1 : w,dunkel)}")` : krone ? `url("${szene(9)}")` : 'none');
-  $('kartentitel').textContent = moor ? moorName() : krone ? "Treetop" : bau ? "Badger’s Den" : fin ? "Dark Oak" : "Hollow Oak";
-  $('kartentext').textContent = krone ? r.e === n-2 ? st.fall.siege ? "Something glitters at the very top. Nobody is guarding it." : "Something beats its wings above you. The moon vanishes behind it." : "This high up, the whole tree sways. The clouds lie below you." : tm ? r.e === n-2 ? "Something is clattering. It sounds like two planks. Or like a very long beak." : r.klar ? "You see through the mist as if it were glass." : weitsicht() > 1 ? "Together, lantern and cloak push the mist a little to one side." : "The mist here is so thick that it clings to you. A lantern alone is not enough." : moor ? r.e === n-2 && (r.portal || stuetz()) ? r.portal ? "High above you, antlers creak. Something turns its head." : stuetz().ruf : w && Math.random() < .25+w*.15 ? zufall(FLUESTERN[w]) : r.e === n-2 ? "Someone is standing in the water on one leg. Quite still." : r.klar ? "You see through the mist as if it were glass." : traegt('nebelmantel') ? "Your cloak is made of mist itself. It lets you see through." : r.licht ? "Your lantern eats its way a little through the mist." : "The mist swallows everything. With a lantern from your storage you would see further."
+  const krone = inKrone(), flu = inFluss(), tm = inTiefmoor(), r = st.run, W = $('weg'), n = r.karte.length, bau = imBau(), moor = inMoor(), fin = imFinstern(), w = moor && !tm ? wahn() : 0, dunkel = tm || nacht(); Musik.wahn(tm ? 1 : w); zeige('karte');
+  $('karte').className = moor ? 'moor w'+w+(tm ? ' hoch' : '') : krone ? 'krone' : flu ? 'fluss' : bau ? 'bau' : fin ? 'finster' : ''; $('karte').style.setProperty('--moor', moor ? `url("${r.portal ? jenseits() : moorbild(tm ? 1 : w,dunkel)}")` : krone || flu ? `url("${szene(krone ? 9 : 11)}")` : 'none'); $('klettern').hidden = !kannKlettern(r) || moor && !r.klar;
+  $('kartentitel').textContent = moor ? moorName() : krone ? "Treetop" : flu ? "Hidden River" : bau ? "Badger’s Den" : fin ? "Dark Oak" : "Hollow Oak";
+  $('kartentext').textContent = klettert(r) ? "You are sitting on his back. He climbs wherever you point." : flu ? r.e === n-2 ? "The reeds ahead of you are perfectly still. Too still." : r.e < 0 ? "The water glows. Follow it downstream." : zufall(["Something small swims ahead and waits for you.","There are tracks on the bank. A shoe on the left, a webbed foot on the right.","The further you go, the quieter the river becomes."]) : krone ? r.e === n-2 ? st.fall.siege ? "Something glitters at the very top. Nobody is guarding it." : "Something beats its wings above you. The moon vanishes behind it." : "This high up, the whole tree sways. The clouds lie below you." : tm ? r.e === n-2 ? "Something is clattering. It sounds like two planks. Or like a very long beak." : r.klar ? "You see through the mist as if it were glass." : weitsicht() > 1 ? "Together, lantern and cloak push the mist a little to one side." : "The mist here is so thick that it clings to you. A lantern alone is not enough." : moor ? r.e === n-2 && (r.portal || stuetz()) ? r.portal ? "High above you, antlers creak. Something turns its head." : stuetz().ruf : w && Math.random() < .25+w*.15 ? zufall(FLUESTERN[w]) : r.e === n-2 ? "Someone is standing in the water on one leg. Quite still." : r.klar ? "You see through the mist as if it were glass." : traegt('nebelmantel') ? "Your cloak is made of mist itself. It lets you see through." : r.licht ? "Your lantern eats its way a little through the mist." : "The mist swallows everything. With a lantern from your storage you would see further."
     : r.e < 0 ? bau ? "It is dark, but your lantern is warm. Choose your path." : fin ? "The bark is ice-cold. Somewhere deep below, something is breathing." : "Choose your way up. The signs show what awaits you." : r.e === n-2 ? bau ? "Two red eyes glow in the darkness." : fin ? "There is hissing and growling ahead. The Old Fox is no longer himself." : "Something rustles ahead. The Old Fox is waiting." : `Stage ${r.e+2} of ${n}. Where to next?`;
-  const x = (e,i) => r.karte[e].length === 1 ? 50 : r.karte[e].length === 2 ? 27+i*46 : 14+i*36, y = e => krone ? 90-e*18 : fin || tm ? 95-e*88/(n-1) : n > 4 ? 91-e*15.8 : 88-e*25;
+  const x = (e,i) => r.karte[e].length === 1 ? 50 : r.karte[e].length === 2 ? 27+i*46 : 14+i*36, y = e => flu ? 11+e*19 : krone ? 90-e*18 : fin || tm ? 95-e*88/(n-1) : n > 4 ? 91-e*15.8 : 88-e*25;
   let s = '', b = '';
   r.karte.forEach((eb,e) => { const S = sicht(e); if(S === 'weg') return; eb.forEach((typ,i) => {
     if(r.karte[e+1] && sicht(e+1) !== 'weg') r.karte[e+1].forEach((_,j) => { if(verbunden(r.karte,e,i,j)) s += `<line x1="${x(e,i)}%" y1="${y(e)}%" x2="${x(e+1,j)}%" y2="${y(e+1)}%" stroke="${r.weg[e]===i && r.weg[e+1]===j ? '#ffd36a' : moor ? '#e6ece0' : '#a991cf'}" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>`; });
-    const offen = e === r.e+1 && (e === 0 || verbunden(r.karte,r.e,r.weg[r.e],i)), war = r.weg[e] === i, [p, name] = S === 'frage' || moor && e <= r.e && !war ? ['k_nebel',"Mist"] : typ === 'boss' ? krone ? ['k_schwest','? ? ?'] : tm ? ['k_storch',"The Stork"] : moor ? r.portal ? ['k_portal',"The Thousand-Gaze"] : stuetz() ? [stuetz().boss, GEGNER[stuetz().boss].n] : ['k_reiher',"Grey Heron"] : bau ? ['k_dachs',"The Badger"] : fin ? ['wutfuchs',"Raging Fox"] : PUNKT.boss : typ === 'haendler' && schlaeft() ? ['elsterschlaf',"asleep"] : PUNKT[typ];
+    const offen = e === r.e+1 && (e === 0 || klettert(r) || verbunden(r.karte,r.e,r.weg[r.e],i)), war = r.weg[e] === i, [p, name] = S === 'frage' || moor && e <= r.e && !war ? ['k_nebel',"Mist"] : flu && typ === 'kampf' ? ['k_fisch',"Fish"] : typ === 'boss' ? krone ? ['k_schwest','? ? ?'] : flu ? ['k_hecht',"Old Pike"] : tm ? ['k_storch',"The Stork"] : moor ? r.portal ? ['k_portal',"The Thousand-Gaze"] : stuetz() ? [stuetz().boss, GEGNER[stuetz().boss].n] : ['k_reiher',"Grey Heron"] : bau ? ['k_dachs',"The Badger"] : fin ? ['wutfuchs',"Raging Fox"] : PUNKT.boss : typ === 'haendler' && schlaeft() ? ['elsterschlaf',"asleep"] : PUNKT[typ];
     b += `<button data-a="punkt" data-id="${i}" class="${typ==='boss' && S === 'klar'?'boss':''} ${war?'war':offen?'offen':'fern'}" ${offen?'':'disabled'} style="left:${x(e,i)}%;top:${y(e)}%">${bild(p)}${name}</button>`;
   }); });
   const blinzler = w ? Array.from({length:[0,2,4,7,11][w]}, (_,i) => `<img class="blinz" src="${bildUri('wauge')}" alt="" style="left:${(i*37+8)%92}%;top:${(i*53+11)%88}%;width:${20+i*7%18+w*3}px;animation-delay:${-i*1.3}s">`).join('') : '';
@@ -1380,7 +1426,7 @@ function lochGefunden(){
 function hinunter(){ const r = st.run; if(!H().loch) return; danach = null; if(dlg.open) dlg.close(); if(!inWild()) return; r.ort = 'tief'; wildSchau = 0; sichern(); laut('sturz'); hoehle(); }
 function hinauf(){ if(!inTief()) return; st.run.ort = 'wild'; wildSchau = null; sichern(); wildnis(); }
 function wildwahl(){
-  fenster(kopf("Where to?") + `<div class="liste" style="clear:both"><button class="ware" data-a="wildziel" data-id="wild">${bild('wegweiser')}<span>Wilds<small>Tree stumps, stones, thorns and enchanted springs.</small></span></button><button class="ware dunkelwahl" data-a="wildziel" data-id="tief">${bild('loch')}<span>Crystal Cave<small>Geodes, old tracks and brittle walls. And a gate.</small></span></button></div>`, teich);
+  fenster(kopf("Where to?") + `<div class="liste" style="clear:both"><button class="ware" data-a="wildziel" data-id="wild">${bild('wegweiser')}<span>Wilds<small>Tree stumps, stones, thorns and enchanted springs.</small></span></button><button class="ware dunkelwahl" data-a="wildziel" data-id="tief">${bild('loch')}<span>Crystal Cave<small>Geodes, old tracks and brittle walls. And a gate.</small></span></button>${st.fluss.da > 1 ? `<button class="ware dunkelwahl" data-a="zumfluss">${bild('flussort')}<span>Hidden River<small>Someone is swimming against the current down there.</small></span></button>` : ''}${st.fluss.akt === 3 ? `<button class="ware dunkelwahl" data-a="halle">${bild('flusstuer_auf')}<span>The Open Door<small>He is still in there.</small></span></button>` : ''}</div>`, teich);
 }
 function wildziel(z){ if(!st.siege || st.run || z === 'tief' && !H().loch) return; teamwahl(z === 'tief' ? "Into the Crystal Cave" : "Into the Wilds", () => { st.run = {ort:z, hp:{}, ladung:0, pack:gepackt()}; wildSchau = z === 'tief' ? 0 : null; sichern(); danach = null; dlg.close(); gelaende(); }); }
 const TIEF_B = {stalag:1.15, kristallg:1.1, leuchtg:1}, SCHEIN = {kristallg:'#8fd0ff', leuchtg:'#8dffc0', geode:'#b98aff'};
@@ -1398,6 +1444,7 @@ function hoehle(){
     + X.wuchs.map(([a,c]) => `<img class="wuchs" src="${bildUri(a)}" alt="" draggable="false" style="${ort(c, TIEF_B[a], a === 'stalag' ? -.6 : a === 'leuchtg' ? .1 : -.25)}z-index:${zeile(c)+1}">`).join('')
     + X.hind.map(q => `<button class="hind" data-a="hind" data-id="${q.c}" aria-label="${HINDERNIS[q.a].n}" style="${ort(q.c,1.12,-.14)}z-index:${zeile(q.c)+2}">${bild('h_'+q.a)}</button>`).join('')
     + `<button class="hind" data-a="hinauf" aria-label="Ladder back to the Wilds" style="${frei(ex+.1,ey-.4,1.4)}z-index:6">${bild('leiter')}</button><button class="hind tor ${h.licht > 2 ? 'auf' : ''}" data-a="tor" aria-label="The gate, ${h.licht} of 3 crystals are glowing" style="${frei(tx-.2,ty-.9,2.2)}z-index:5">${bild('tor'+(h.licht || ''))}</button>`
+    + (st.fluss.da > 1 ? `<button class="hind" id="flussort" data-a="flussort" aria-label="The Hidden River" style="${frei(FLUSSPLATZ[0],FLUSSPLATZ[1]-.35,1.9)}z-index:2">${bild('flussort')}</button>` : '')
     + (h.samen ? '' : `<button class="hind" id="fremder" data-a="treffen" aria-label="The cloaked stranger" style="${frei(tx-1.9,ty+.1,1.3)}z-index:7">${bild('fremder')}</button>`);
   R.scrollLeft = wildSchau ?? 0; waldzug();
   if(!h.da && !dlg.open){ h.da = 1; sichern(); fenster(`<div class="blatt"><h2>The Crystal Cave</h2>${bild('buch15')}<p>Down here it is neither dark nor cold. Crystals grow out of the rock everywhere, and each one glows a little differently.</p><p>Right beside the ladder lies a <b>dusty book</b>. There are three different fingerprints on the cover. Not a single page is left inside.</p><p>Someone has torn out the pages. Perhaps they are still somewhere in this cave.</p>${weiterKnopf("Pocket it")}</div>`, teich); }
@@ -1434,7 +1481,7 @@ function tiefBeute(){
 const reihung = a => a.length > 1 ? a.slice(0,-1).join(', ')+" and "+a.at(-1) : a[0];
 function tiefSieg(s, gluecks){
   const h = H(), wurm = K.u.some(x => x.id === 'kwurm'), selten = wurm ? 'schubin' : 'herrin', erster = !h[wurm ? 'wurm' : 'spiegel']; h.siege++; h[wurm ? 'wurm' : 'spiegel']++; h.licht = 0; st.kristall++; st.staub += 30;
-  const f = reihung([finde('splitter',6+splitterPlus()), finde('leuchtmoos',3), finde('perle',2)]), seite = seitenFund(1), da = Math.random() < (.15+h.rang*.05)*glueckBlut(); h.rang = da ? 0 : h.rang+1; const t = da ? fange(selten) : ''; st.run = null; besuchPruefen(true); sichern();
+  const f = reihung([finde('splitter',6+splitterPlus()), finde('leuchtmoos',3), finde('perle',2)]), seite = seitenFund(1), da = Math.random() < (.25+h.rang*.1)*glueckFrosch(); h.rang = da ? 0 : h.rang+1; const t = da ? fange(selten) : ''; st.run = null; besuchPruefen(true); sichern();
   fenster(`<div class="blatt"><h2>${wurm ? "The Crystal Worm Falls Silent" : "The Last Mirror Shatters"}</h2>${bild(wurm ? 'kwurm_bloss' : 'skoen')}<p>${wurm ? "Its crust trickles down like hail. Beneath it, it is soft and pink and looks almost relieved. It digs itself away." : "The Queen looks around without mirrors for the first time. Then she folds her wings and vanishes into the dark."}</p><p>Left behind are a <b>magic crystal</b>, ${s+30} magic dust, ${f}.</p>${seite}${gluecks}${erster && !da ? "<p>Deep in the hall you still hear footsteps. Whoever lives here doesn’t show themselves to everyone the first time.</p>" : ''}${weiterKnopf(da ? "Someone Else Is Here" : "Back to the pond")}</div>`, da ? () => begegnung(selten, `${wurm ? "A figure covered in soot climbs out of the worm’s tunnel. A light burns on its helmet. " : "A small figure with a crown steps out of the green stone. She looks you over for a long time. "}${t}`, teich) : teich);
 }
 
@@ -1451,17 +1498,17 @@ const waldzug = () => { wildSchau = $('wrahmen').scrollLeft; $('wufer').style.tr
 $('wrahmen').addEventListener('scroll', () => { if(bild1 === 'wild') waldzug(); });
 // Nach einem Minispiel: zu Hause passiert nichts, in der Wildnis vielleicht doch
 function nachSpiel(){
-  teich(); if(!inWild()) return; if(inTief()) return dlg.open ? undefined : tiefSpiel(); if(H().loch === 1) return lochGefunden();
+  teich(); if(!inWild()) return; if(inTief()) return dlg.open ? undefined : st.fluss.da === 1 ? flussGefunden() : tiefSpiel(); if(H().loch === 1) return lochGefunden();
   const dunkel = nacht(), e = wildEreignis(dunkel) || (dunkel && traegt('gluehumhang') && Math.random() < .2 ? 'frosch' : null); if(!e) return;
   if(e === 'kampf') return kaempfe(gruppeWild(dunkel, st.moor.macht));
-  if(e === 'frosch'){ const id = dunkel && Math.random() < .08*glueckBlut() ? seltener() : wilder('eiche'), t = fange(id); sichern(); quak(id); return begegnung(id, `There is a rustle in the bushes, and a frog peeps out. ${t}`, teich); }
+  if(e === 'frosch'){ const id = dunkel && Math.random() < .08*glueckFrosch() ? seltener() : wilder('eiche'), t = fange(id); sichern(); quak(id); return begegnung(id, `There is a rustle in the bushes, and a frog peeps out. ${t}`, teich); }
   const s = Math.round((15+Math.random()*15)*(dunkel ? 1.5 : 1)); let fund;
   if(Math.random() < .5){ const n = 2+Math.floor(Math.random()*2); st.bretter += n; fund = `${n} planks`; }
   else { const k = zufall(Object.keys(WARE).filter(k => WARE[k].art === 'koeder' && !WARE[k].stufe && offenW(k))); st.lager[k] = (st.lager[k]||0)+1; fund = `1 × ${WARE[k].n}`; }
   st.staub += s; const kr = glueck(.05); sichern(); laut('gold');
   fenster(`<div class="blatt"><h2>A Forgotten Chest</h2>${bild('k_truhe')}<p>Under moss and leaves lie ${s} magic dust and ${fund}.</p>${kr}<button class="haupt" data-a="zu">Pack it</button></div>`, teich);
 }
-const weiterreisen = () => inWild() ? gelaende() : karte();
+const weiterreisen = () => { if(amHaus()){ st.run = null; return teich(); } return inWild() ? gelaende() : inHalle() ? halleWeiter() : karte(); }; // vom Kampf am Haus bleibt nach dem Schließen nur, dass er noch dort hängt
 function weiterGehen(){
   imDungeon = false; const r = st.run; if(inWild()){ sichern(); return gelaende(); }
   r.weg.push(r.ziel); r.e++; const dunst = r.tiefm && !r.nebel && [...FRIEDLICH,'irrlicht'].includes(r.karte[r.e][r.ziel]) && Math.random() < (st.fall.n === 3 && st.fall.an && !st.fall.da ? .8 : SPALT); if(dunst) r.nebel = 1; const spalt = r.finster && !r.tief && FRIEDLICH.includes(r.karte[r.e][r.ziel]) && Math.random() < SPALT; if(spalt) r.tief = 1; sichern(); karte();
@@ -1477,7 +1524,7 @@ function neblingSieg(s, gluecks){
   const weiter = () => b ? begegnung('bolot', `A mud hole bubbles where the Mistling stood. Two eyes rise out of it. ${b}`, karte) : karte();
   fenster(`<div class="blatt"><h2>Nothing but Mist</h2>${bild('dunst')}<p>The gaunt figure sinks to the ground. For a moment it looks like someone who has been alone for a very long time. Then there is nothing but mist.</p><p>Left behind are <b>two magic crystals</b>, ${s} magic dust, ${f}.</p>${erster ? "<p>In the middle of the mist stands a <b>candle with a blue flame</b>. You will find it under “Decorate”.</p>" : ''}${gluecks}${weiterKnopf()}</div>`, !knopf ? weiter : () => fenster(`<div class="blatt"><h2>A Second Button</h2>${bild('knopf2')}<p>A <b>silver button</b> lies in the moss. Exactly like the one from the badger’s den, only scratched.</p><p>Then it grows dark above you. Something big and tattered glides across the moor without a sound and vanishes into the <b>crown of the Great Oak</b>.</p>${weiterKnopf("The magpie has to know this")}</div>`, weiter));
 }
-const bolotGlueck = p => Math.random() < p*glueckBlut() ? fange('bolot') : '';
+const bolotGlueck = p => Math.random() < p*glueckFrosch() ? fange('bolot') : '';
 function storchSieg(s, gluecks){
   const M = st.moor, erster = !st.signs.includes('salz'); M.storch++; st.kristall++; st.lager.m = (st.lager.m||0)+2; const z = finde('salz',3), kr = erster || Math.random() >= .25 ? '' : (st.kristall++, `<p class="fund">${bild('kristall')} There is a second <b>magic crystal</b> in the nest!</p>`); if(erster){ st.signs.push('salz'); st.zst.salz = 1; st.lager.salzstein = (st.lager.salzstein||0)+1; } const b = bolotGlueck(.12); st.run = null; besuchPruefen(true); sichern();
   fenster(`<div class="blatt"><h2>The Stork Clatters Off</h2>${bild('storch')}<p>He tidies his feathers as if nothing had happened and stalks off into the mist, deeply offended. Two field mice scurry after him.</p><p>In his nest are a <b>magic crystal</b>, ${s} magic dust, 2 × Moor and ${z}.</p>${kr}${erster ? "<p>Beneath it is a stone with a new sign: <b>salt</b>. In the tall grass, draw a full circle and then, without lifting your finger, a straight line right across it. Then things that only grow at night will grow by day too, and the other way round. You will find the salt stone in your storage.</p>" : ''}${gluecks}${weiterKnopf("Home to the pond")}</div>`, () => b ? begegnung('bolot', `Someone has followed you all the way. You can tell by the squelching. ${b}`, teich) : teich());
@@ -1575,9 +1622,10 @@ function eichenwahl(){
 }
 function eiche(f){ const fin = f === '1' && st.finster ? 1 : 0; if(st.run || st.tut < FERTIG) return; teamwahl("Set off", () => { st.run = {ort:'eiche', karte:fin ? karteFinster() : karteNeu(), e:-1, weg:[], hp:{}, ladung:0, pack:gepackt(), ...(fin && {finster:1})}; sichern(); danach = null; dlg.close(); karte(); }); }
 function punkt(i){
-  const r = st.run, e = r.e+1, typ = r.karte[e][i]; r.ziel = i;
+  const r = st.run, e = r.e+1, typ = r.karte[e][i]; r.ziel = i; if(klettert(r)) r.klett = 2;
   if(inMoor()) return moorPunkt(typ, e);
   if(inKrone()) return kronePunkt(typ, e);
+  if(inFluss()) return flussPunkt(typ, e);
   if(typ === 'kampf' || typ === 'boss') return kaempfe(typ === 'boss' ? imBau() ? ['dachs'] : r.finster ? ['wutjung','wutfuchs','wutjung'] : ['jung','fuchs','jung'] : imBau() ? gruppeBau(e) : r.finster ? gruppeFinster(e) : gruppe(e));
   if(typ === 'rast'){ st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); return fenster(`<div class="blatt"><h2>A Cosy Nook</h2>${bild('k_rast')}<p>Someone has piled up blankets here, and the tea is still warm. Your team takes a rest, every frog heals ${rastHeilt()} life.</p><button class="haupt" data-a="zu">Continue</button></div>`, weiterGehen); }
   if(typ === 'truhe' && imBau()){ const s = 20+Math.floor(Math.random()*16); st.staub += s; st.bretter += 2; return fenster(`<div class="blatt"><h2>A Hiding Place</h2>${bild('k_truhe')}<p>Among stolen socks lie ${s} magic dust and 2 planks.</p>${glueck(.1)}<button class="haupt" data-a="zu">Pack it</button></div>`, weiterGehen); }
@@ -1590,7 +1638,7 @@ function punkt(i){
 /* ---------- Nebelmoor ---------- */
 const LATERNEN = ['laterne','kuerbis'], moorName = () => st.run.portal ? "Beyond the Portal" : inTiefmoor() ? "Deep Misty Moor" : stuetz()?.n || "Misty Moor";
 // wohin: leer für den Weg zum Graureiher, 0 bis 2 für die Stützpunkte, 'portal'
-function moorLos(hp={}, ladung=0, pack=gepackt(), wohin=''){ st.run = {ort:'moor', ...(wohin === 'portal' ? {portal:1} : wohin === 'tief' ? {tiefm:1} : wohin !== '' && {stuetz:+wohin}), karte:wohin === 'portal' ? kartePortal() : wohin === 'tief' ? karteTiefmoor(nacht()) : wohin !== '' ? karteBau() : karteMoor(nacht()), e:-1, weg:[], hp, ladung, pack, licht:LATERNEN.some(k => st.lager[k] > 0), klar:false}; sichern(); danach = null; dlg.close(); karte(); }
+function moorLos(hp={}, ladung=0, pack=gepackt(), wohin=''){ st.run = {ort:'moor', ...(wohin === 'portal' ? {portal:1} : wohin === 'tief' ? {tiefm:1} : wohin !== '' ? {stuetz:+wohin} : st.figur.muhme > 0 && {irre:1}), karte:wohin === 'portal' ? kartePortal() : wohin === 'tief' ? karteTiefmoor(nacht()) : wohin !== '' ? karteBau() : karteMoor(nacht()), e:-1, weg:[], hp, ladung, pack, licht:LATERNEN.some(k => st.lager[k] > 0), klar:false}; if(st.run.irre) st.figur.muhme--; sichern(); danach = null; dlg.close(); karte(); }
 const weiterKnopf = (t="Continue") => `<button class="haupt" data-a="zu">${t}</button>`;
 function moorPunkt(typ, e){
   const r = st.run, dunkel = nacht();
@@ -1603,18 +1651,18 @@ function moorPunkt(typ, e){
   if(typ === 'kampf') return kaempfe(gruppeMoor(stuetz() ? 3 : e, dunkel));
   if(typ === 'muhmen') return muhmen();
   if(typ === 'rast'){ st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); return fenster(`<div class="blatt"><h2>${r.portal ? "A Little Piece of Home" : "A Dry Spot"}</h2>${bild('k_rast')}<p>${r.portal ? "In the middle of all the red lies a patch of moss. It smells of your pond." : "The moss under a birch is warm and soft."} Your team takes a rest, every frog heals ${rastHeilt()} life.</p>${weiterKnopf()}</div>`, weiterGehen); }
-  if(typ === 'frosch'){ const id = dunkel && Math.random() < .25*glueckBlut() ? 'glimm' : zufall(['moor','moor','gelb','erd','teich','klein']), t = fange(id); quak(id); return begegnung(id, t, weiterGehen); }
+  if(typ === 'frosch'){ const id = dunkel && Math.random() < .25*glueckFrosch() ? 'glimm' : zufall(['moor','moor','gelb','erd','teich','klein']), t = fange(id); quak(id); return begegnung(id, t, weiterGehen); }
   if(typ === 'irrlicht') return dunkel ? fenster(`<div class="blatt"><h2>A Will-o’-the-Wisp</h2>${bild('irrlicht')}<p>It dances above the black water and lures you off the walkway. Does it mean well?</p><div class="reihe"><button class="w" data-a="zu">Better not</button><button class="haupt w" data-a="irrfolge">Follow</button></div></div>`, weiterGehen)
     : fenster(`<div class="blatt"><h2>Nothing But Haze</h2>${bild('k_irrlicht')}<p>There was a light here just now. It has faded in the dawn.</p>${weiterKnopf()}</div>`, weiterGehen);
-  const s = (25+Math.floor(Math.random()*21))*beuteMal(), k = zufall(['quell','faden','tau']); st.staub += s; let fund = finde(k, zwischen(1,2)*beuteMal()); if(Math.random() < .35){ st.lager.m = (st.lager.m||0)+1; fund += " and 1 × Moor"; }
+  const s = Math.round((25+Math.floor(Math.random()*21))*beuteMal()*irrMal()), k = zufall(['quell','faden','tau']); st.staub += s; let fund = finde(k, Math.ceil(zwischen(1,2)*beuteMal()*irrMal())); if(Math.random() < .35){ st.lager.m = (st.lager.m||0)+1; fund += " and 1 × Moor"; }
   laut('gold'); fenster(`<div class="blatt"><h2>A Sunken Chest</h2>${bild('k_truhe')}<p>You pull it out of the mud. Inside are ${s} magic dust, ${fund}.</p>${glueck(.1)}${weiterKnopf("Pack it")}</div>`, weiterGehen);
 }
 function irrfolge(){
   const r = st.run, e = r.e+1, was = irrlichtFolge(); laut('irrlicht');
   if(was === 'falle') return fenster(`<div class="blatt"><h2>Tricked!</h2>${bild('irrlicht')}<p>The light giggles and goes out. The water gurgles all around you, and you are not alone.</p>${weiterKnopf("Defend yourself")}</div>`, () => kaempfe(r.tiefm ? gruppeTiefmoor(e) : gruppeMoor(e, true)));
   if(was === 'weg'){ r.klar = true; return fenster(`<div class="blatt"><h2>A Good Guide</h2>${bild('irrlicht')}<p>It floats up a hill and shines brightly. For this trip you can <b>see through all the mist</b>.</p>${weiterKnopf("Thank you!")}</div>`, weiterGehen); }
-  if(Math.random() < .2*glueckBlut()){ const t = fange('glimm'); quak('glimm'); return begegnung('glimm', `The light settles on a stone. It wasn’t a will-o’-the-wisp at all, but a frog! ${t}`, weiterGehen); }
-  const s = 30+Math.floor(Math.random()*21); st.staub += s; laut('gold');
+  if(Math.random() < .2*glueckFrosch()){ const t = fange('glimm'); quak('glimm'); return begegnung('glimm', `The light settles on a stone. It wasn’t a will-o’-the-wisp at all, but a frog! ${t}`, weiterGehen); }
+  const s = Math.round((30+Math.floor(Math.random()*21))*irrMal()); st.staub += s; laut('gold');
   fenster(`<div class="blatt"><h2>Something Glitters</h2>${bild('staub')}<p>Under the light lies a forgotten bag: ${s} magic dust and ${finde('quell',1)}.</p>${weiterKnopf("Pack it")}</div>`, weiterGehen);
 }
 /* Die Muhmen: drei gute Angebote. Was sie wirklich davon haben, verraten sie nicht. */
@@ -1670,6 +1718,7 @@ function szenen(){
     const stroh = M.phase > 1; laut('muhmen'); fenster(`<h2 class="mitte">${stroh ? "Something is lying on the jetty" : "Mist Over the Pond"}</h2>${stroh ? `<div class="blatt">${bild('spindel')}</div><p>A spindle made of mist, and a little straw beside it. But nobody was here, surely?</p>` : `<img class="stube" src="${comicUri('besuch')}" alt="Three old sisters are standing in the mist on the bank"><p>“We have been watching …” “… how long you wait.” “The moor knows a <b>shorter way</b>, sister’s child.”</p><p>When the mist lifts, the Aunties are gone. A <b>mist spindle</b> lies on the jetty.</p>`}<p>With it, spawn hatches at once, for 2 shadow threads and 1 spring water. You will find it with the spawn.</p><button class="haupt" data-a="zu">Pocket it</button>`, () => { st.spindel = 1; sichern(); teich(); }); return true;
   }
   if(st.run) return false;
+  if(st.fluss.akt === 4){ entscheidungsFilm(); return true; }
   if(M.phase === 2 && !M.film){ zeigFilm(portalFilm(M.letzte), () => { M.film = 1; sichern(); teich(); notiz("A blood-red portal stands open in the Misty Moor."); }); return true; }
   if(M.blicke && M.film < 2){ zeigFilm(sonnenFilm(), () => { M.film = 2; sichern(); teich(); notiz("The Misty Moor has come to rest. For now."); }); return true; }
   if(M.blicke && M.phase === 3 && !M.tief){ laut('klapper'); fenster(`<div class="blatt"><h2>Behind the Mist</h2>${bild('k_storch')}<p>Since the portal closed, the mist has drawn back a little. Beyond the old path lies a second one. It leads <b>downwards</b>.</p><p>Something is clattering down there. The frogs huddle closer together. “A stork,” says the witch. “Not a nice one.”</p><p>The way into the <b>Deep Misty Moor</b> is open to you as long as the moor is calm.</p>${weiterKnopf("Let’s take a look")}</div>`, () => { M.tief = 1; sichern(); teich(); }); return true; }
@@ -1685,11 +1734,12 @@ function szenen(){
   if(!st.filin && (funde() || Object.keys(FOSSIL).some(zahlK))){ laut('eule'); fenster(`<div class="blatt"><h2>Someone Lives Above the Magpie</h2>${bild('uhu')}<p>The magpie tugs at your sleeve. “You collect old things from the ground, don’t you? Right at the top of my tree lives someone who is crazy about them.”</p><p>“He talks a lot. But he pays well.”</p><p>An eagle owl with round spectacles leans down. “Hoo! Filin, <b>Professor Filin</b>. I am opening a museum! Or have I opened it already?”</p><p>He sleeps during the day. <b>At night</b> you will find him where the magpie usually sits.</p><button class="haupt" data-a="zu">Pleased to meet you!</button></div>`, () => { st.filin = 1; sichern(); teich(); }); return true; }
   if(h.gelesen >= SEITEN && !h.film){ zeigFilm(wahrFilm, () => { h.film = 1; sichern(); teich(); notiz("All the frogs are croaking at once. It sounds like home."); }); return true; }
   if(M.siege > 2 && !st.finster){ spuere(); return true; }
+  if(!st.fluss.akt && st.fluss.strich > 1 && st.fluss.sicht >= SICHTUNGEN && nacht()){ zeigFilm(verwandlung(), () => { st.fluss.akt = 1; st.fluss.strich = 3; sichern(); teich(); if(!dlg.open) hausWache(); }); return true; }
   return false;
 }
 function moorSieg(s, gluecks){
-  const M = st.moor, erster = !M.buch, dunkel = nacht(); M.siege++; M.buch = 1; st.lager.m = (st.lager.m||0)+2; const z = finde('quell',2)+', '+finde('faden',2), kr = glueck(.25), glimm = dunkel && Math.random() < .3*glueckBlut() ? fange('glimm') : ''; st.run = null; besuchPruefen(true); sichern();
-  const nest = `<div class="blatt"><h2>The Grey Heron Moves On</h2>${bild('reiher')}<p>He shakes his feathers and vanishes into the mist. In his nest are ${s} magic dust, 2 × Moor, ${z}.</p>${erster ? "<p>And something else is lying there: a webbed scale as big as your hat. <b>What was he eating here?</b></p>" : ''}${kr}${gluecks}${weiterKnopf()}</div>`;
+  const M = st.moor, erster = !M.buch, dunkel = nacht(); M.siege++; M.buch = 1; const mm = 2*irrMal(); st.lager.m = (st.lager.m||0)+mm; const z = finde('quell',mm)+', '+finde('faden',mm), kr = glueck(.25), glimm = dunkel && Math.random() < .3*glueckFrosch() ? fange('glimm') : ''; st.run = null; besuchPruefen(true); sichern();
+  const nest = `<div class="blatt"><h2>The Grey Heron Moves On</h2>${bild('reiher')}<p>He shakes his feathers and vanishes into the mist. In his nest are ${s} magic dust, ${mm} × Moor, ${z}.</p>${erster ? "<p>And something else is lying there: a webbed scale as big as your hat. <b>What was he eating here?</b></p>" : ''}${kr}${gluecks}${weiterKnopf()}</div>`;
   const ende = () => glimm ? begegnung('glimm', `A cool light follows you all the way home. ${glimm}`, teich) : teich();
   fenster(nest, !erster ? ende : () => fenster(`<div class="blatt"><h2>The Breeding Book</h2>${bild('zuchtbuch')}<p>On the way back the Aunties wave to you. “At last he won’t eat up our supplies any more!” Mould presses an old book into your hand. “Two such pretty frogs … have you ever thought about what could become of <b>both</b> of them?”</p><p>The last chapter has been torn out. “Oh, that was only nonsense,” she says, a little too quickly.</p>${weiterKnopf("Pocket it")}</div>`,
     () => fenster(`<div class="blatt"><h2>A Trail</h2>${bild('kristall')}<p>Just before the edge of the forest you stumble over an old stone. Carved into it is a source with light streaming out.</p><p>Three figures stand around it. One is wearing a straw hat.</p>${weiterKnopf("How odd …")}</div>`, ende)));
@@ -1699,12 +1749,77 @@ function heim(){ const wild = inWild(); st.run = null; wildSchau = null; besuchP
 
 /* ---------- Kampf ---------- */
 let K, dran, ziel, sperre = false, lauf = 0;
-const gegnerBild = x => x.id === 'nebling' && !x.mager ? x.form ? x.form+(x.formS > 1 ? x.formS : '') : 'dunst' : x.id === 'tausend' ? 'tausend'+blickStufe(x) : x.unten && ['maulwurf','kwurm'].includes(x.id) ? x.id+'_tief' : x.id === 'kwurm' && x.kruste === 0 ? 'kwurm_bloss' : x.id === 'assel' && x.rund >= K.runde ? 'assel_rund' : x.id;
-const einheit = x => `<button class="einheit ${x.boss?'boss':''} ${x.hp?'':x.frosch?'ko':'tot'} ${dran===x?'dran':''} ${!x.frosch && ziel===x && x.hp ? 'ziel':''} ${x.form && !x.mager ? 'nform':''} ${x.halt > 0 ? 'halt':''}" id="e${x.i}" data-wer="${x.id}" ${x.frosch?'disabled':`data-a="ziel" data-id="${x.i}"`}>${x.frosch ? froschBild(x.id) : bild(gegnerBild(x))}${['wolf','tausend','schwest'].includes(x.id) && x.hp ? `<span class="schwaden" aria-hidden="true">${'<i></i>'.repeat(8)}</span>` : ''}${x.boss ? "<svg class=\"schild\" viewBox=\"0 0 24 26\" role=\"img\" aria-label=\"Immune to sleep and confusion\"><path d=\"M12 2Q17 5 22 5Q22 18 12 24Q2 18 2 5Q7 5 12 2Z\" fill=\"#a9e4ee\" stroke=\"#2c2140\" stroke-width=\"2.4\"/></svg>" : ''}${leben(x.hp,x.max)}${x.n}<br>${x.hp} / ${x.max}${x.hp ? zustand(x) : ''}</button>`;
-const zustand = x => { const z = [x.halt > 0 && "in the beak", x.blend > 0 && "dazzled", x.dunst && "vulnerable", x.band >= K.runde && !x.frosch && "linked", x.schlamm >= K.runde && "in the mud", x.sink > 0 && "sinking", K.ablenk === x && "distracting", x.stich > 0 && "covered in stings", x.id === 'regen' && K.fass && `rain barrel ${Math.ceil(K.fass.n*K.fass.teil)}`, K.donner?.auf === x && "thunder brewing", x.id === 'moosf' && K.kunde && "knows a herb", x.frosch && K.gestank >= K.runde && "in the stench", x.starr && "motionless", !x.frosch && x.id === 'kwurm' && !x.unten && (x.kruste === 0 ? "unprotected" : `crust ${x.kruste ?? 4}`), x.rund >= K.runde && "curled up", x.taub && "deafened", x.flink > 0 && `dodges ${x.flink}×`, x.gold > 0 && `golden skin ${x.gold}`, x.frosch && K.stuetz >= K.runde && "well supported", x.frosch && K.echo && "with echo", x.frosch && K.splitt >= K.runde && "full of shards", x.frosch && K.warn >= K.runde && "poisonous", x.pechAn >= K.runde && "dogged by bad luck", x.frosch && K.baer >= K.runde && "strong as a bear", x.frosch && K.rinde >= K.runde && "thick bark", x.schlaf && "asleep", x.irr && "confused", x.gift > 0 && "poisoned", x.brand > 0 && "burning", x.klette > 0 && "covered in burrs", x.frosch && K.duft >= K.runde && "fragrant", x.frosch && K.pilz >= K.runde && "in the fairy ring", x.frosch && K.zopf >= K.runde && "wears garlic", x.ei && (x.id === 'feuer' && x.kerze ? "glowing" : "guarded"), x.schild > 0 && `shield ${x.schild}`, x.blut > 0 && "bleeding", x.fest > 0 && "tied up", x.wirr > 0 && "confused", x.offen >= K.runde && (x.id === 'maulwurf' ? "dazed" : "exposed"), x.seele >= K.runde && "unbreakable", x.frosch && K.sturm >= K.runde && "in the storm", x.blind && "dazzled", x.unten && (x.flug ? "in the air" : "dug in"), x.id === 'erd' && K.fell > 0 && "protects the team", x.schwach > 0 && "weakened", x.bonus > 0 && "fired up", x.weicht && "nimble", x === K.wache && "guards the team", x.id === 'leschi' && K.irrweg && "leads astray", x.wut && "furious"].filter(Boolean); return z.length ? `<em>${z.join(', ')}</em>` : ''; };
+const gegnerBild = x => x.id === 'nebling' && !x.mager ? x.form ? x.form+(x.formS > 1 ? x.formS : '') : 'dunst' : x.id === 'tausend' ? 'tausend'+blickStufe(x) : x.unten && ['maulwurf','kwurm'].includes(x.id) ? x.id+'_tief' : x.id === 'kwurm' && x.kruste === 0 ? 'kwurm_bloss' : x.id === 'assel' && x.rund >= K.runde ? 'assel_rund' : x.id === 'stalker' ? 'er_'+(x.ort || 'wand') : x.id === 'hecht' && x.unten ? 'hecht_tief' : x.id;
+const einheit = x => `<button class="einheit ${x.boss?'boss':''} ${x.hp?'':x.frosch?'ko':'tot'} ${dran===x?'dran':''} ${!x.frosch && ziel===x && x.hp ? 'ziel':''} ${x.form && !x.mager ? 'nform':''} ${x.halt > 0 ? 'halt':''}" id="e${x.i}" data-wer="${x.id}" ${x.ort ? `data-ort="${x.ort}"` : ''} ${x.frosch?'disabled':`data-a="ziel" data-id="${x.i}"`}>${x.gast ? bild('er_fels') : x.frosch ? froschBild(x.id) : x.bann ? `<img src="${bannUri(x.wer, x.stern)}" alt="">` : bild(gegnerBild(x))}${['wolf','tausend','schwest'].includes(x.id) && x.hp ? `<span class="schwaden" aria-hidden="true">${'<i></i>'.repeat(8)}</span>` : ''}${x.boss ? "<svg class=\"schild\" viewBox=\"0 0 24 26\" role=\"img\" aria-label=\"Immune to sleep and confusion\"><path d=\"M12 2Q17 5 22 5Q22 18 12 24Q2 18 2 5Q7 5 12 2Z\" fill=\"#a9e4ee\" stroke=\"#2c2140\" stroke-width=\"2.4\"/></svg>" : ''}${leben(x.hp,x.max)}${x.n}<br>${x.hp} / ${x.max}${x.hp ? zustand(x) : ''}</button>`;
+/* Zustände im Kampf. s: Symbol, gut: hilft dem Träger, team: gilt für alle Frösche, da: wirkt gerade, z: Stärke oder Zahl, r: Runden oder Züge, die es noch hält */
+const WIRKUNG = [
+  {n:"close to the tadpole", s:'tropfen', gut:1, t:"This is how far away it still is. At 0 it snaps. Every hit of 8 damage or more drives it back. Healing or protecting your whole team works on the tadpole too.", da:x => x.fern !== undefined && K.quappe?.herz > 0, z:x => String(x.fern)},
+  {n:"in the beak", s:'kette', gut:0, t:"The Stork is holding on. No turns, but nothing can hit it either.", da:x => x.halt > 0, r:x => x.halt},
+  {n:"dazzled", s:'auge', gut:0, t:"The next attack may easily miss.", da:x => x.blend > 0 || x.blind},
+  {n:"vulnerable", s:'ab', gut:0, t:"The Mistling has lost its shape and takes more damage.", da:x => x.dunst},
+  {n:"linked", s:'kette', gut:0, t:"Part of the damage also hits the other linked enemy.", da:x => x.band >= K.runde && !x.frosch, r:x => x.band-K.runde+1},
+  {n:"in the mud", s:'erde', gut:0, t:"Always goes last in the round.", da:x => x.schlamm >= K.runde, r:x => x.schlamm-K.runde+1},
+  {n:"sinking", s:'erde', gut:0, t:"Takes damage before each turn, more every time.", da:x => x.sink > 0, r:x => x.sink},
+  {n:"distracting", s:'auge', gut:1, t:"The Field Mouse takes the next hit for the Stork.", da:x => K.ablenk === x},
+  {n:"covered in stings", s:'tropfen', gut:0, t:"Each wasp sting makes the next one worse.", da:x => x.stich > 0, z:x => x.stich},
+  {n:"Rain Barrel", s:'tropfen', gut:1, t:"It collects the damage your team takes and spills over the strongest enemy on its next turn.", da:x => x.id === 'regen' && K.fass, z:x => K.fass && Math.ceil(K.fass.n*K.fass.teil)},
+  {n:"thunder brewing", s:'blitz', gut:0, t:"Lightning will strike here soon. Every hit by your frogs makes it stronger.", da:x => K.donner?.auf === x, z:x => K.donner?.n, r:x => K.donner && K.donner.r-K.runde},
+  {n:"knows a herb", s:'blatt', gut:1, t:"The next potion is stronger and does not cost a turn.", da:x => x.id === 'moosf' && K.kunde},
+  {n:"in the stench", s:'wolke', gut:0, t:"Your team deals 2 less damage.", team:1, da:x => x.frosch && K.gestank >= K.runde, r:x => K.gestank-K.runde+1},
+  {n:"motionless", s:'schild', gut:1, t:"Hits deal only half damage.", da:x => x.starr},
+  {n:"unprotected", s:'ab', gut:0, t:"The crystal crust has shattered. Every hit now lands in full.", da:x => !x.frosch && x.id === 'kwurm' && !x.unten && x.kruste === 0},
+  {n:"Crust", s:'schild', gut:1, t:"It stops two thirds of the damage. It shatters after this many hits.", da:x => !x.frosch && x.id === 'kwurm' && !x.unten && x.kruste !== 0, z:x => x.kruste ?? 4},
+  {n:"curled up", s:'schild', gut:1, t:"Only a quarter of the damage gets through.", da:x => x.rund >= K.runde, r:x => x.rund-K.runde+1},
+  {n:"deafened", s:'wirbel', gut:0, t:"The next normal attack misses half the time.", da:x => x.taub},
+  {n:"dodges", s:'fluegel', gut:1, t:"Will still dodge this many hits.", da:x => x.flink > 0, z:x => x.flink},
+  {n:"Golden Skin", s:'schild', gut:1, t:"This many hits deal only 1 damage.", da:x => x.gold > 0, z:x => x.gold},
+  {n:"well supported", s:'schild', gut:1, t:"Every hit deals this much less damage.", team:1, da:x => x.frosch && K.stuetz >= K.runde, z:x => K.stuetzN, r:x => K.stuetz-K.runde+1},
+  {n:"with echo", s:'stern', gut:1, t:"The next ability works twice.", team:1, da:x => x.frosch && K.echo},
+  {n:"full of shards", s:'blitz', gut:1, t:"Attackers take this much damage themselves.", team:1, da:x => x.frosch && K.splitt >= K.runde, z:x => 4, r:x => K.splitt-K.runde+1},
+  {n:"poisonous", s:'blatt', gut:1, t:"Attackers are poisoned.", team:1, da:x => x.frosch && K.warn >= K.runde, r:x => K.warn-K.runde+1},
+  {n:"dogged by bad luck", s:'ab', gut:0, t:"Often misses. Bosses miss less often.", da:x => !x.frosch && x.pechAn >= K.runde, r:x => x.pechAn-K.runde+1},
+  {n:"bad luck spell", s:'fluegel', gut:1, t:"All enemies miss more often. Bosses miss less often.", team:1, da:x => x.frosch && K.pechAn >= K.runde, r:x => K.pechAn-K.runde+1},
+  {n:"Pond Chorus", s:'auf', gut:1, t:"Your team deals this much more damage.", team:1, da:x => x.frosch && K.chor >= K.runde, z:x => K.chorPlus, r:x => K.chor-K.runde+1},
+  {n:"strong as a bear", s:'auf', gut:1, t:"Your team deals this much more damage.", team:1, da:x => x.frosch && K.baer >= K.runde, z:x => 2, r:x => K.baer-K.runde+1},
+  {n:"thick bark", s:'schild', gut:1, t:"Every hit deals this much less damage.", team:1, da:x => x.frosch && K.rinde >= K.runde, z:x => 2, r:x => K.rinde-K.runde+1},
+  {n:"asleep", s:'mond', gut:0, t:"Skips the next turn.", da:x => x.schlaf, r:x => +x.schlaf},
+  {n:"confused", s:'wirbel', gut:0, t:"Attacks its own side next turn.", da:x => x.irr || x.wirr > 0},
+  {n:"poisoned", s:'blatt', gut:0, t:"The poison hurts every round and goes through any protection.", da:x => x.gift > 0, z:x => x.frosch ? 3 : x.giftN || 4, r:x => x.gift},
+  {n:"burning", s:'flamme', gut:0, t:"The fire hurts every round and goes through any protection.", da:x => x.brand > 0, z:x => x.brandN, r:x => x.brand},
+  {n:"covered in burrs", s:'blatt', gut:0, t:"Takes extra damage from this many more hits.", da:x => x.klette > 0, z:x => x.klette},
+  {n:"fragrant", s:'herz', gut:1, t:"Normal attacks heal the attacker by this much life.", team:1, da:x => x.frosch && K.duft >= K.runde, z:x => K.duftN, r:x => K.duft-K.runde+1},
+  {n:"in the fairy ring", s:'herz', gut:1, t:"Whoever is hit then heals by this much life.", team:1, da:x => x.frosch && K.pilz >= K.runde, z:x => K.pilzN, r:x => K.pilz-K.runde+1},
+  {n:"fights back", s:'blitz', gut:1, t:"Attackers take this much damage themselves.", team:1, da:x => x.frosch && K.zopf >= K.runde, z:x => K.zopfN, r:x => K.zopf-K.runde+1},
+  {n:"guarded", s:'herz', gut:1, t:"The next deadly hit will not bring it down.", da:x => x.ei},
+  {n:"Shield", s:'schild', gut:1, t:"Still absorbs this much damage.", da:x => x.schild > 0, z:x => x.schild},
+  {n:"bleeding", s:'tropfen', gut:0, t:"Loses life every round, but never the last of it.", da:x => x.blut > 0, z:x => 3, r:x => x.blut},
+  {n:"tied up", s:'kette', gut:0, t:"Cannot act.", da:x => x.fest > 0, r:x => x.fest},
+  {n:"exposed", s:'ab', gut:0, t:"Every hit deals this much more damage.", da:x => x.offen >= K.runde, z:x => x.offenN, r:x => x.offen-K.runde+1},
+  {n:"unbreakable", s:'herz', gut:1, t:"Cannot be knocked out while this lasts.", da:x => x.seele >= K.runde, r:x => x.seele-K.runde+1},
+  {n:"in the storm", s:'fluegel', gut:1, t:"Every second enemy attack misses.", team:1, da:x => x.frosch && K.sturm >= K.runde, r:x => K.sturm-K.runde+1},
+  {n:"in the air", s:'fluegel', gut:1, t:"Enemies prefer to attack the others.", da:x => x.unten && x.flug},
+  {n:"dug in", s:'erde', gut:1, t:"Almost impossible to hit right now.", da:x => x.unten && !x.flug},
+  {n:"team guard", s:'schild', gut:1, t:"Every hit deals this much less damage until the Common Toad’s next turn.", team:1, da:x => x.frosch && K.fell > 0, z:x => K.fell},
+  {n:"half damage", s:'schild', gut:1, t:"Your team takes only half damage until the Fire-bellied Toad’s next turn.", team:1, da:x => x.frosch && K.schutz},
+  {n:"weakened", s:'ab', gut:0, t:"Deals this much less damage.", da:x => x.schwach > 0, z:x => 2, r:x => x.schwach},
+  {n:"fired up", s:'auf', gut:1, t:"Deals this much more damage.", da:x => x.bonus > 0, z:x => x.bonus},
+  {n:"nimble", s:'fluegel', gut:1, t:"Dodges the next hit.", da:x => x.weicht},
+  {n:"guards the team", s:'schild', gut:1, t:"Draws every attack.", da:x => x === K.wache},
+  {n:"leads astray", s:'wirbel', gut:1, t:"Enemies often miss until the Leshy Frog’s next turn.", team:1, da:x => x.frosch && K.irrweg},
+  {n:"furious", s:'flamme', gut:1, t:"Below half life and getting more dangerous.", da:x => x.wut}
+];
+const wirkt = x => x.hp > 0 ? WIRKUNG.filter(w => w.da(x)) : [], wzeichen = (w, x) => { const z = x && w.z?.(x); return `<span class="wirk ${w.gut ? 'gut' : 'schlecht'}" title="${w.n}" aria-label="${w.n}${z ? ' '+z : ''}">${wsym(w.s, w.gut ? '#8fe08a' : '#ff8f8f')}${z ? `<b>${z}</b>` : ''}</span>`; };
+const zustand = x => { const a = wirkt(x); return a.length ? `<em>${a.map(w => wzeichen(w,x)).join('')}</em>` : ''; };
+function effekte(){ // was gerade wirkt, Figur für Figur
+  if(!K || bild1 !== 'kampf') return; const T = K.u.find(x => x.frosch && x.hp > 0), team = T ? WIRKUNG.filter(w => w.team && w.da(T)) : [], eigen = x => wirkt(x).filter(w => !(x.frosch && w.team)), a = [...(team.length ? [["Your whole team", T, team]] : []), ...K.u.filter(x => eigen(x).length).map(x => [x.n, x, eigen(x)])];
+  fenster(kopf("Active effects") + (a.length ? a.map(([n,x,W]) => `<h3>${n}</h3><div class="wliste">${W.map(w => { const z = w.z?.(x), r = w.r?.(x); return `<div>${wzeichen(w)}<span><b>${w.n}${z ? ` ${z}` : ''}</b>${r > 0 ? ` <small>for ${mal(r,"round","rounds")}</small>` : ''}<br>${w.t}</span></div>`; }).join('')}</div>`).join('') : "<p>Nothing special is active right now. Green signs help, red ones harm.</p>") + "<button class=\"haupt\" data-a=\"zu\">Back to the fight</button>");
+}
+const wirkbuch = () => fenster(kopf("Status effects") + `<p>In a fight, the signs appear below each figure. Green ones help it, red ones harm it. The “Effects” button shows what is active and for how long.</p>${[["Helpful",1],["Harmful",0]].map(([t,g]) => `<h3>${t}</h3><div class="wliste">${WIRKUNG.filter(w => w.gut === g).map(w => `<div>${wzeichen(w)}<span><b>${w.n}</b><br>${w.t}</span></div>`).join('')}</div>`).join('')}<button data-a="buch">Back to the bestiary</button>`, bild1 === 'teich' ? teich : null);
 function malKampf(){
   // Wolf und Raune bleiben zwischen denen, die sie herbeirufen
-  const G = K.u.filter(x => !x.frosch && (x.hp || !['trug','spiegel'].includes(x.id))); if(G.length === 3 && ['wolf','raune','skoen'].includes(G[0].id)) G.unshift(G.pop()); $('gegner').innerHTML = G.map(einheit).join(''); $('freunde').innerHTML = K.u.filter(x => x.frosch).map(einheit).join('');
+  // Zerbricht ein Spiegel zwischen zwei Zügen, muss er noch dastehen, bis die Meldung dazu gezeigt ist
+  const G = K.u.filter(x => !x.frosch && (x.hp || !['trug','spiegel'].includes(x.id) || K.meldung.some(v => v.auf === x.i))); if(G.length === 3 && ['wolf','raune','skoen','stalker'].includes(G[0].id)) G.unshift(G.pop()); $('gegner').innerHTML = G.map(einheit).join(''); $('freunde').innerHTML = K.u.filter(x => x.frosch).map(einheit).join('');
+  const q = K.quappe; $('quappe').hidden = !q; if(q){ $('quappe').className = q.herz ? '' : 'fort'; $('quappe').innerHTML = bild(q.b)+`<span role="img" aria-label="Hearts: ${q.herz} / 3">${[0,1,2].map(i => `<svg viewBox="0 0 24 22" class="${i < q.herz ? '' : 'leer'}"><path d="M12 20Q1 12 2.500 6.500Q5 1 12 6.500Q19 1 21.500 6.500Q23 12 12 20Z"/></svg>`).join('')}</span>${q.schild ? "<svg viewBox=\"0 0 24 26\" class=\"schutz\" role=\"img\" aria-label=\"Protected\"><path d=\"M12 2Q17 5 22 5Q22 18 12 24Q2 18 2 5Q7 5 12 2Z\"/></svg>" : ''}`; }
   $('runde').textContent = `Round ${Math.max(1,K.runde)}`; befehle();
 }
 function befehle(){
@@ -1713,36 +1828,38 @@ function befehle(){
   <div class="z">${KAMPFTRANK.some(k => k !== 'trank' && inTasche(k)) ? `<button data-a="tasche" ${an?'':'disabled'}>Potions (${KAMPFTRANK.reduce((n,k) => n+inTasche(k),0)})<small>Open the bag</small></button>` : `<button data-a="hexe" data-id="trank" ${an && inTasche('trank')?'':'disabled'}>Healing potion (${inTasche('trank')})<small>+${trankHeilt(st.baum)} for the weakest frog</small></button>`}<button data-a="hexe" data-id="${meinSkill()}" ${an && K.ladung>=VOLL?'':'disabled'}>${SKILL[meinSkill()].n}<small>${{mond:`${mondKraft(K)} damage to everyone`, blut:`${mondKraft(K,'blut')} damage to ${ziel?.n || "one enemy"}`}[meinSkill()] || SKILL[meinSkill()].t}</small><div class="lade"><i style="width:${K.ladung/VOLL*100}%"></i></div></button></div><small>When the witch helps, it only uses up the turn of the frog whose turn it is. ${SKILL[meinSkill()].n} has to be charged for that.</small>`;
 }
 // Klang je Fähigkeit, nach ihrem Namen im Kampf
-const KANN = {"Nibble":'biss', "Distract":'wusch', "Tasty Morsel":'schluck', "Kick":'wucht', "Beak Catch":'schnabel', "Beak Strike":'schnabel', "Mist Strike":'wusch', "Red Gaze":'macht', "Bone Hand":'pranke', "Cold Breath":'sand', "Pinch":'biss', "Wasp Sting":'schnabel', "Shell Bash":'wucht', "Darkness":'macht', "Thieving Grab":'wusch', "Hail of Shards":'glas', "Black Wing":'fluegel', "Moss Cushion":'schild', "Herb Lore":'trank', "Rootwork":'wurzel', "Bond of Souls":'irr', "Harmony":'gesang', "Rain Barrel":'wasser', "Change of Weather":'wirbel', "Rolling Thunder":'grollen', "Tribute":'macht', "Clinging Mud":'stink', "Sinking":'wurzel',
+const KANN = {"Nibble":'biss', "Spine Jab":'schnabel', "Follow the Sound":'biss', "Blind Bite":'biss', "Electric Shock":'licht', "Out of the Reeds":'erdwurf', "Tail Slap":'wasser', "Pike Bite":'biss', "Rooftop Leap":'sprung', "Long Tongue":'zunge', "Claw Swipe":'pranke', "Undertow":'wirbel', "Giant Maw":'schluck', "Snake Bite":'biss', "Ancient Bite":'pranke', "Empty Stare":'irr', "Distract":'wusch', "Tasty Morsel":'schluck', "Kick":'wucht', "Beak Catch":'schnabel', "Beak Strike":'schnabel', "Mist Strike":'wusch', "Red Gaze":'macht', "Bone Hand":'pranke', "Cold Breath":'sand', "Pinch":'biss', "Wasp Sting":'schnabel', "Shell Bash":'wucht', "Darkness":'macht', "Thieving Grab":'wusch', "Hail of Shards":'glas', "Black Wing":'fluegel', "Moss Cushion":'schild', "Herb Lore":'trank', "Rootwork":'wurzel', "Bond of Souls":'irr', "Harmony":'gesang', "Rain Barrel":'wasser', "Change of Weather":'wirbel', "Rolling Thunder":'grollen', "Tribute":'macht', "Clinging Mud":'stink', "Sinking":'wurzel',
   "Reed Trap":'wurzel', "Net Throw":'wusch', "Sickle Slash":'pranke', "The Aunties’ Potion":'trank', "Poison Brew":'gift', "Ultrasound":'fleder', "Night Bite":'biss', "Breakthrough":'erdwurf', "Shovel of Dirt":'sand', "Digging Claw":'pranke', "Cocoon":'schild', "Sticky Thread":'wusch', "Spider Bite":'biss', "Ball Roll":'wucht', "Ram":'wucht', "From the Depths":'erdwurf', "Rain of Shards":'bruch', "Crystal Teeth":'biss', "Glass Scream":'glas', "Dazzling Light":'licht', "Wings of Glass":'fluegel',
   "Spun Thread":'wusch', "Night Haunt":'irr', "Balls of Wool":'sprung', "Field of Grain":'gesang', "Midday Heat":'feuer', "Harvest Time":'sense', "Frosty Breath":'sand', "Icicle":'mond', "First Frost":'mond', "Sweet Song":'schlaf', "Song of Comfort":'gesang', "Morning Song":'gesang', "Heavy Gaze":'macht', "Turn to Stone":'wurzel', "Lift the Lids":'macht', "Horn Thrust":'pranke', "Earthquake":'erdwurf', "Father of All Animals":'gesang', "Golden Trail":'gold', "Coil":'wurzel', "Golden Skin":'gold', "Evil Eye":'irr', "Streak of Bad Luck":'irr', "Pure Chance":'wucht', "Roll Through":'wucht', "Fresh from the Oven":'heil', "Rolled Away":'wusch',
   "Invisible":'wusch', "Heart Light":'licht', "Prism":'licht', "Contact Poison":'gift', "Warning Colour":'gift', "Poison Cloud":'gift', "Puff Up":'schild', "Sticky Slime":'gift', "Rubber Belly":'schild', "Miner’s Lamp":'licht', "Rockfall":'erdwurf', "Support Beam":'schild', "Malachite Dress":'schild', "Crystal Spikes":'mond', "Heart of Stone":'schild', "Ladle Whack":'wucht', "Voices":'irr', "Murmuring":'muhmen', "Mist Needle":'schnabel', "A Thousand Gazes":'licht', "Stare":'macht', "Antler Thrust":'pranke', "Fixed Stare":'irr', "A Thousand Eyes":'schild', "Portal Rift":'feuer',
   "Tearing Bite":'biss', "Shadow Leap":'wusch', "Night Howl":'heulen',
   "Dragon Breath":'feuer', "Regrow":'heil', "Dragon Rage":'wucht', "Ember Feather":'feuer', "Feather Gleam":'licht', "Rebirth":'feuer', "Tidal Wave":'wasser', "Algae Cloak":'schild', "King of the Pond":'gesang', "Bony Grip":'pranke', "Soul Egg":'schild', "Ancient Curse":'irr', "Gust of Wind":'wirbel', "Whirl":'laubwirbel', "Eye of the Storm":'wirbel', "Steam Splash":'wasser', "Hot Steam":'sand', "Steam Bath":'gesang',
-  "Water Lily Scent":'licht', "Burdock Leaf":'laubwirbel', "Lava Splash":'feuer', "Crystal Rain":'mond', "Fairy Ring":'sand', "Whirlpool":'wasser', "Candlelight":'licht', "Judgement of the Woods":'wurzel', "Wandering Fire":'feuer', "Rainbow":'gesang', "Leaf Wings":'fluegel', "Oak Seed":'wurzel', "Garlic Braid":'stink', "Chain Lightning":'licht', "Lantern Egg":'schild', "Rain of Gold":'gold', "Northern Lights":'mond',
+  "Water Lily Scent":'licht', "Burdock Leaf":'laubwirbel', "Lava Splash":'feuer', "Shell Rain":'mond', "Fairy Ring":'sand', "Whirlpool":'wasser', "Candlelight":'licht', "Judgement of the Woods":'wurzel', "Wandering Fire":'feuer', "Rainbow":'gesang', "Leaf Wings":'fluegel', "Oak Seed":'wurzel', "Garlic Braid":'stink', "Chain Lightning":'licht', "Lantern Egg":'schild', "Rain of Gold":'gold', "Northern Lights":'mond',
   "Dance of Lights":'licht', "Soul Light":'mond', "Wing Beat":'fluegel', "Beak Stab":'schnabel', "Pond Chorus":'gesang', "Lullaby":'schlaf', "Leaf Leap":'sprung', "Whirling Leaves":'laubwirbel', "Warning Belly":'schild', "Poison Trail":'gift', "Mighty Leap":'sprung', "Mud Wave":'wasser', "Winter Sleep":'schlaf', "Mushroom Spores":'sand', "Pond Song":'gesang', "Bewildering Song":'irr', "House Guard":'schild', "Hearth Fire":'feuer', "Wrong Turn":'irr', "Root Grip":'wurzel', "Double Hop":'sprung', "Splash":'wasser', "Long Jump":'sprung', "Rain of Leaps":'sprung', "Thick Skin":'schild', "Wandering Song":'gesang', "Stink Cloud":'stink', "Dig In":'sand', "Scurry":'wusch', "Tailwind":'laubwirbel', "Egg Guard":'schild', "Offspring":'sprung', "Startling Colours":'licht', "Puddle Bath":'wasser', "Blue Glow":'licht', "Moor Light":'licht',
   "Howl":'heulen', "Tail Whirl":'wirbel', "Bite":'biss', "Earth Throw":'erdwurf', "Paw Swipe":'pranke'};
 const kampflied = () => Musik.ort(K.u.some(x => x.boss) ? 'boss' : 'kampf');
-function kaempfe(g){
-  K = kampfNeu(st.team.map(id => ({...kaempfer(id), hp:hpVon(id)})), g, st.run.ladung, imFinstern() || inTiefmoor(), st.baum); K.rot = blut(); if(inKrone()) K.traenke = KAMPFTRANK.reduce((n,k) => n+inTasche(k), 0); lauf++; sperre = false; dran = null; ziel = lebt(K,false)[g.length === 3 ? 1 : 0];
-  zeige('kampf'); kampflied(); $('ansage').textContent = inKrone() ? g[0] === 'schwest' ? "The moon goes out. Two violet eyes look down at you." : "Something crawls and buzzes between the branches!" : g.includes('storch') ? "Something clatters. The mist parts, and two very long legs come to a stop in front of you." : g[0] === 'nebling' ? "The mist rises up and searches for a face." : inTief() ? {kwurm:"The whole hall shakes. A worm made of crystal drills its way out of the rock!", skoen:"Something moves in a hundred mirrors. They all show the same crown.", kassel:"A woodlouse made of crystal! Quick, before it runs away!"}[g.find(id => ['kwurm','skoen','kassel'].includes(id))] || "Something rustles between the crystals!" : K.u.some(x => x.boss) ? inMoor() ? st.run.portal ? "Something is rising between the trees. It doesn’t stop rising." : stuetz() ? ["“Pretty frogs,” says Rush. “We’ll keep those.”","“You are just in time,” says Mould. “There’s still no meat in it.”","“We knew you would come,” says Murmur. It comes from every direction."][st.run.stuetz] : "A grey shadow breaks away from the mist. The Grey Heron!" : g[0] === 'wolf' ? "A gigantic wolf emerges from the haze. His fur is made of shadow!" : imFinstern() ? K.u.some(x => x.boss) && "The Old Fox is foaming with rage. He is wounded and doesn’t recognise anyone any more!" : imBau() ? "The badger stares at you with glowing eyes." : "The Old Fox and his cubs block the way!" : inMoor() ? st.run.portal ? "The ground has eyes. And legs." : "Something surfaces from the black water!" : inWild() ? "Something leaps out of the bushes!" : imFinstern() ? "Violet eyes flash in the darkness!" : imBau() ? "Something is burrowing in the darkness!" : "Something is crawling in the undergrowth!";
+function kaempfe(g, retten){
+  K = kampfNeu(st.team.map(id => ({...kaempfer(id), hp:hpVon(id)})), g, st.run.ladung, imFinstern() || inTiefmoor(), st.baum); K.rot = blut(); if(inHalle()) mitGast(K, st.run.er); if(retten){ const i = naechsteQuappe(); K.quappe = {herz:3, wer:i, b:quappenBild(i)}; } if(inKrone()) K.traenke = KAMPFTRANK.reduce((n,k) => n+inTasche(k), 0); lauf++; sperre = false; dran = null; ziel = lebt(K,false)[g.length === 3 && !retten ? 1 : 0];
+  zeige('kampf'); kampflied(); $('ansage').textContent = amHaus() ? "The house creaks. Something with arms that are far too long turns its head towards you." : inHalle() ? {rwels:"A mouth like a barn door rises out of the water!", raal:"The rock shakes. Something is winding itself around it!", uralt:"All the water rises. It is not water. It is a back!"}[g.find(id => ['rwels','raal','uralt'].includes(id))] : inFluss() ? g[0] === 'hecht' ? "The reeds part. The Old Pike has seen the tadpole first!" : retten ? "A tadpole! And it is not alone." : "Shadows drift past below the surface!" : inKrone() ? g[0] === 'schwest' ? "The moon goes out. Two violet eyes look down at you." : "Something crawls and buzzes between the branches!" : g.includes('storch') ? "Something clatters. The mist parts, and two very long legs come to a stop in front of you." : g[0] === 'nebling' ? "The mist rises up and searches for a face." : inTief() ? {kwurm:"The whole hall shakes. A worm made of crystal drills its way out of the rock!", skoen:"Something moves in a hundred mirrors. They all show the same crown.", kassel:"A woodlouse made of crystal! Quick, before it runs away!"}[g.find(id => ['kwurm','skoen','kassel'].includes(id))] || "Something rustles between the crystals!" : K.u.some(x => x.boss) ? inMoor() ? st.run.portal ? "Something is rising between the trees. It doesn’t stop rising." : stuetz() ? ["“Pretty frogs,” says Rush. “We’ll keep those.”","“You are just in time,” says Mould. “There’s still no meat in it.”","“We knew you would come,” says Murmur. It comes from every direction."][st.run.stuetz] : "A grey shadow breaks away from the mist. The Grey Heron!" : g[0] === 'wolf' ? "A gigantic wolf emerges from the haze. His fur is made of shadow!" : imFinstern() ? K.u.some(x => x.boss) && "The Old Fox is foaming with rage. He is wounded and doesn’t recognise anyone any more!" : imBau() ? "The badger stares at you with glowing eyes." : "The Old Fox and his cubs block the way!" : inMoor() ? st.run.portal ? "The ground has eyes. And legs." : "Something surfaces from the black water!" : inWild() ? "Something leaps out of the bushes!" : imFinstern() ? "Violet eyes flash in the darkness!" : imBau() ? "Something is burrowing in the darkness!" : "Something is crawling in the undergrowth!";
   malKampf(); ortZeigen(); schritt();
 }
 // Hintergrund so schieben, dass die Gegner auf dem Boden stehen und nicht davor schweben
-const ORT = [["Root Cave",'#385740'],["Inside the Trunk",'#6b4a3a'],["Fox’s Den",'#6a4231'],["Earth Tunnel",'#432c24'],["Badger’s Chamber",'#4e3529'],["Wilds",'#557d46'],["The Wilds at Night",'#243f31'],["Crystal Cave",'#302b52'],["Crystal Hall",'#302b52'],["Treetop",'#4a3444']], UNTEN = ["Beneath the Roots",'#2a1c36'];
+const ORT = [["Root Cave",'#385740'],["Inside the Trunk",'#6b4a3a'],["Fox’s Den",'#6a4231'],["Earth Tunnel",'#432c24'],["Badger’s Chamber",'#4e3529'],["Wilds",'#557d46'],["The Wilds at Night",'#243f31'],["Crystal Cave",'#302b52'],["Crystal Hall",'#302b52'],["Treetop",'#4a3444'],["Outside the Witch’s House",'#1f3a36'],["Hidden River",'#34305a'],["The Flooded Hall",'#2a1c4a']], UNTEN = ["Beneath the Roots",'#2a1c36'];
 function ortZeigen(){
-  const moor = inMoor(), e = st.run.e+1, tief = K.u.some(x => x.id === 'wolf'), fin = imFinstern(), tm = inTiefmoor(), n = tief ? 0 : inKrone() ? 9 : inTief() ? K.u.some(x => x.boss) ? 8 : 7 : inWild() ? nacht() ? 6 : 5 : fin ? e < 3 ? 0 : e < 9 ? 1 : 2 : imBau() ? e < 3 ? 3 : 4 : e < 2 ? 0 : e < 5 ? 1 : 2, S = $('kampf'), f = Math.max(S.clientWidth/390, S.clientHeight/630), bilder = [...$('gegner').querySelectorAll('.einheit>img')];
+  const moor = inMoor(), e = st.run.e+1, tief = K.u.some(x => x.id === 'wolf'), fin = imFinstern(), tm = inTiefmoor(), n = tief ? 0 : amHaus() ? 10 : inFluss() ? 11 : inHalle() ? 12 : inKrone() ? 9 : inTief() ? K.u.some(x => x.boss) ? 8 : 7 : inWild() ? nacht() ? 6 : 5 : fin ? e < 3 ? 0 : e < 9 ? 1 : 2 : imBau() ? e < 3 ? 3 : 4 : e < 2 ? 0 : e < 5 ? 1 : 2, S = $('kampf'), f = Math.max(S.clientWidth/390, S.clientHeight/630), bilder = [...$('gegner').querySelectorAll('.einheit>img')];
   const fuss = Math.max(...bilder.map(b => b.getBoundingClientRect().bottom)) - S.getBoundingClientRect().top;
   S.style.backgroundColor = st.run.portal ? '#240510' : moor ? MOORFARBE[tm || nacht() ? 'nacht' : 'tag'][tm ? 1 : wahn()][5] : ORT[n][1]; S.style.backgroundImage = `url("${st.run.portal ? jenseits() : moor ? moorbild(tm ? 1 : wahn(), tm || nacht()) : szene(n)}")`; S.style.backgroundSize = `${390*f}px ${630*f}px`; S.style.backgroundPosition = `50% ${Math.min(0, fuss - 236*f)}px`; S.classList.toggle('dunkel', imBau()); S.classList.toggle('finster', fin); $('kampfort').textContent = moor ? moorName() : tief ? UNTEN[0] : ORT[n][0];
 }
 async function spiele(ev, x){
   sperre = true; befehle();
   if(x) $('e'+x.i).classList.add('vor');
-  if(x && ev.some(v => v.t !== 'sagt' && v.t !== 'weg')){ if(x.frosch) quak(x.id, .6); else if(x.id !== 'dachs' && !ev.some(v => v.s === "Howl")) laut(x.id); }
+  if(x && ev.some(v => v.t !== 'sagt' && v.t !== 'weg')){ if(x.gast) laut('brumm'); else if(x.frosch || x.bann) quak(x.wer || x.id, .6); else if(x.id !== 'dachs' && !ev.some(v => v.s === "Howl")) laut(x.id); }
   for(const v of ev){
-    const u = K.u[v.auf], el = $('e'+v.auf);
+    if(v.t === 'zeichne'){ malKampf(); continue; }
+    if(v.t === 'quappe'){ malKampf(); laut(v.gut ? 'heil' : 'biss'); if(!v.gut) $('quappe').classList.add('wackel'); $('ansage').textContent = v.s; await warte(900); continue; }
+    const u = K.u[v.auf], el = $('e'+v.auf); if(v.t !== 'sagt' && !el) continue;
     const zahl = (t,gut) => el.insertAdjacentHTML('beforeend', `<span class="zahl ${gut?'gut':''}">${t}</span>`);
-    if(v.t === 'sagt'){ if(v.s.includes("poison")) laut('gift'); if(v.s.includes("growls")) laut('dachs'); if(v.s.includes("burn") || v.s.includes("wandering fire")) laut('feuer'); if(v.s.includes("It thunders")) laut('grollen'); if(v.s.includes("Rain Barrel")) laut('wasser'); if(v.s.includes("lantern egg") || v.s.includes("ashes")) laut('schild'); $('ansage').textContent = v.s; await warte(420); continue; }
+    if(v.t === 'sagt'){ if(v.s.includes("poison")) laut('gift'); if(v.s.includes("growls")) laut('dachs'); if(v.s.includes("burn") || v.s.includes("wandering fire")) laut('feuer'); if(v.s.includes("It thunders")) laut('grollen'); if(v.s.includes("Rain Barrel") || v.s.includes("reeds")) laut('wasser'); if(v.s.includes("witch’s house")) laut('wumms'); if(v.s.includes("lantern egg") || v.s.includes("ashes")) laut('schild'); $('ansage').textContent = v.s; await warte(420); continue; }
     if(v.t === 'kann') laut(KANN[v.s]);
     if(v.t === 'treffer') laut(v.n > 9 ? 'wucht' : 'treffer');
     if(v.t === 'daneben') laut('wusch'); if(v.t === 'schild'){ laut('schild'); zahl("Shield!",1); }
@@ -1752,7 +1869,7 @@ async function spiele(ev, x){
     if(v.t === 'treffer'){ el.classList.add('wackel'); zahl('−'+v.n); if(!ev.some(q => q.t === 'kann' || q.t === 'sagt') && x) $('ansage').textContent = `${x.n} hits ${u.n}.`; }
     if(v.t === 'daneben'){ zahl("Missed!",1); $('ansage').textContent = v.s || `${u.n} dodges!`; }
     if(v.t === 'heil' && v.n) zahl('+'+v.n,1);
-    if(v.t === 'weg') $('ansage').textContent = u.frosch ? `${u.n} is exhausted.` : u.typ === 'beute' ? `Slurp! ${u.n} gets eaten.` : u.typ === 'schatten' ? "The shadow creature dissolves." : u.id === 'spiegel' ? "The mirror breaks." : `${u.n} slinks off.`;
+    if(v.t === 'weg') $('ansage').textContent = u.frosch ? `${u.n} is exhausted.` : u.typ === 'beute' ? `Slurp! ${u.n} gets eaten.` : u.typ === 'schatten' ? "The shadow creature dissolves." : u.id === 'spiegel' ? "The mirror breaks." : `${u.n} slinks off.`; if(v.t === 'weg' && u.bann) $('ansage').textContent = `${u.n} blinks. Its eyes are clear again!`; if(v.t === 'weg' && u.gast) $('ansage').textContent = "He loses his grip!";
     if(v.t !== 'kann') await warte(v.t === 'weg' ? 520 : 330);
   }
   await warte(430); sperre = false;
@@ -1764,6 +1881,7 @@ async function schritt(){
     if(K.meldung.length){ malKampf(); await spiele(K.meldung.splice(0)); if(mein !== lauf) return; }
     if(!x) return kampfEnde();
     malKampf();
+    if(x.gast){ await warte(280); await spiele(froschZug(K, x, 'angriff', zufall(lebt(K,false).filter(g => !g.unten)) || lebt(K,false)[0]), x); if(mein !== lauf) return; continue; } // er kämpft von allein mit
     if(x.frosch){ $('ansage').textContent = `${x.n}’s turn.`; return; }
     await warte(280); await spiele(gegnerZug(K,x), x); if(mein !== lauf) return; if(K.geklaut){ K.geklaut = 0; const k = zufall(KAMPFTRANK.filter(inTasche)); if(k){ gibTrank(k,-1); st.run.pack[k]--; sichern(); } }
   }
@@ -1788,33 +1906,37 @@ function belebenFragen(){
   $('beleben').onclick = () => { ja = true; dlg.close(); };
 }
 function niederlage(){
+  const wo = st.run.ort;
   if(inTief() && K.u.some(x => x.boss)) H().licht = 0; // die Kristalle am Tor gehen nach jedem Kampf aus
   st.zaehl.schatten += K.u.filter(x => x.typ === 'schatten' && !x.hp).length;
   st.team.forEach(id => st.groggy[id] = Date.now() + ruhezeit(id, stern(id), st.altar)*(traegt('wermutschal') ? .75 : 1)*(ast(st.baum,'wurzel',8) ? .5 : 1)); st.run = null; besuchPruefen(true); sichern();
-  fenster(`<div class="blatt"><h2>Your Team Is Exhausted</h2>${bild('hexe')}<p>You carry your frogs home. They recover at the altar for ${String((st.altar > 3 ? 5 : 10)*(traegt('wermutschal') ? .75 : 1)*(ast(st.baum,'wurzel',8) ? .5 : 1))} minutes, a healing potion wakes them at once. You keep all your loot.</p><button class="haupt" data-a="zu">To the pond</button></div>`, teich);
+  fenster(`<div class="blatt"><h2>Your Team Is Exhausted</h2>${bild('hexe')}<p>You carry your frogs home. They recover at the altar for ${String((st.altar > 3 ? 5 : 10)*(traegt('wermutschal') ? .75 : 1)*(ast(st.baum,'wurzel',8) ? .5 : 1))} minutes, a healing potion wakes them at once. You keep all your loot.</p>${wo === 'halle' ? "<p>He is still clinging to the rock. He is holding on. Come back.</p>" : wo === 'haus' ? "<p>He lets you go. He is still clinging to the house, watching you leave.</p>" : ''}<button class="haupt" data-a="zu">To the pond</button></div>`, teich);
 }
 function kampfEnde(){
   dran = null; malKampf(); const r = st.run, boss = K.u.some(x => x.boss); Musik.ort('ende'); laut(ende(K) === 'niederlage' ? 'niederlage' : 'lohn');
   if(ende(K) === 'niederlage'){
-    if(st.altar > 2 && !r.belebt) return belebenFragen();
+    if(st.altar > 2 && !r.belebt && !lebt(K,true).some(x => !x.gast)) return belebenFragen();
     return niederlage();
   }
   r.ladung = K.ladung;
   const waerme = (st.team.includes('domowoi') && stern('domowoi') > 4 ? (stern('domowoi') > 5 ? 6 : 3) : 0) + (ast(st.baum,'quelle',3) ? 3 : 0) + (ast(st.baum,'quelle',6) ? 3 : 0);
-  K.u.filter(x => x.frosch).forEach(x => r.hp[x.id] = Math.min(x.max, inWild() ? Math.max(1,x.hp)+waerme : Math.max(x.hp, Math.round(x.max*.3))+4+waerme)); // in der Wildnis gibt es keine Verschnaufpause
+  K.u.filter(x => x.frosch && !x.gast).forEach(x => r.hp[x.id] = Math.min(x.max, inWild() ? Math.max(1,x.hp)+waerme : Math.max(x.hp, Math.round(x.max*.3))+4+waerme)); // in der Wildnis gibt es keine Verschnaufpause
   st.zaehl.schatten += K.u.filter(x => x.typ === 'schatten').length; st.zaehl.kaempfe++;
   const neugier = (st.team.includes('teich') && stern('teich') > 4 && st.zaehl.kaempfe % (stern('teich') > 5 ? 2 : 4) === 0 ? 6 : 0) + (st.team.includes('polos') && stern('polos') > 4 ? (stern('polos')-4)*5 : 0);
   const faeden = K.u.filter(x => x.typ === 'schatten' && Math.random() < .6).length, schubin = st.team.includes('schubin') && Math.random() < (stern('schubin')-4)*.25 ? [`${finde('splitter',1)} from Shubin’s bag`] : [], reste = [...(faeden ? [finde('faden', faeden)] : []), ...(inTief() && !boss ? tiefBeute() : []), ...schubin], faden = reste.length ? `<p>Left behind: ${reihung(reste)}.</p>` : '', blatt = K.u.some(x => x.id === 'kassel' && !x.weg) ? seitenFund(.5) : '', weg = K.u.some(x => x.weg) ? "<p>The crystal woodlouse got away. Maybe next time.</p>" : '';
   let gluecks = ''; if(boss && st.wirkt.glueck){ delete st.wirkt.glueck; st.kristall++; gluecks = `<p class="fund">${bild('kristall')} Your Luck Potion works: an extra <b>magic crystal</b>!</p>`; }
   if(boss && ast(st.baum,'mond',8) && Math.random() < .25){ st.kristall++; gluecks += `<p class="fund">${bild('kristall')} The Blessing of the Moon leaves another <b>magic crystal</b>!</p>`; }
   const dieb = K.u.some(x => x.id === 'geist') ? 12 : 0; if(dieb) st.staub += dieb;
-  const s = Math.round((boss ? inTiefmoor() ? 60 : inKrone() ? 75 : inMoor() ? 70 : 45 : 7 + K.u.filter(x => !x.frosch).length*2)*(inTief() || inWild() && nacht() ? 1.5 : beuteMal())) + neugier + K.staub + (ast(st.baum,'mond',6) ? 6 : 0); st.staub += s;
+  const s = Math.round((boss ? inFluss() ? 50 : amHaus() ? 80 : inTiefmoor() ? 60 : inKrone() ? 75 : inMoor() ? 70 : 45 : 7 + K.u.filter(x => !x.frosch).length*2)*(inTief() || inWild() && nacht() ? 1.5 : beuteMal()*irrMal())) + neugier + K.staub + (ast(st.baum,'mond',6) ? 6 : 0); st.staub += s;
+  if(inFluss()) return flussSieg(s, gluecks, faden, boss);
   if(!boss){
     const befreit = K.u.some(x => x.typ === 'schatten') && Math.random() < .3 ? inTiefmoor() && Math.random() < .5 ? zufall(MOORART) : eichenfrosch() : null; if(befreit && !tobt()) st.moor.macht = Math.max(0, st.moor.macht-1); // jede Rettung nimmt den Muhmen etwas weg
     return befreit ? begegnung(befreit, `A cursed frog hops out of the shadow! ${fange(befreit)} You also receive ${s} magic dust.${reste.length ? ` You also pick up: ${reihung(reste)}.` : ''}`, weiterGehen)
       : fenster(`<div class="blatt"><h2>You did it!</h2>${froschBild(st.team[0])}<p>You find ${s} magic dust.${inWild() ? '' : " Your frogs catch their breath for a moment."}</p>${dieb ? `<p>The swamp ghost drops its loot: ${dieb} extra magic dust.</p>` : ''}${faden}${blatt}${weg}<button class="haupt" data-a="zu">Continue</button></div>`, weiterGehen);
   }
   if(inTief()) return tiefSieg(s, gluecks);
+  if(amHaus()) return hausSieg(s, gluecks);
+  if(inHalle()) return halleSieg(s, gluecks);
   if(K.u.some(x => x.id === 'wolf')) return wolfSieg(s, gluecks);
   if(inKrone()) return schwesterSieg(s, gluecks);
   if(K.u.some(x => x.id === 'nebling')) return neblingSieg(s, gluecks);
@@ -1974,7 +2096,60 @@ let werkKat = 'garten'; const baubar = f => KATEGORIE[f].k.filter(k => WARE[k].b
 function werkstatt(text='', f){
   const kats = Object.keys(KATEGORIE).filter(f => baubar(f).length && (f !== 'weihnacht' || istDezember())); if(kats.includes(f)) werkKat = f; if(!kats.includes(werkKat)) werkKat = 'garten';
   const auf = katOffen(werkKat), karte = k => WARE[k].tief && !st.hoehle.da ? WARE[k].umriss ? `<div class="ware umriss">${bild(k)}<span>Something special<small>${WARE[k].umriss}</small></span></div>` : '' : `<button class="ware" data-a="zimmere" data-id="${k}" ${kannBauen(k) ? '' : 'disabled'}>${bild(k)}<span>${WARE[k].n}<small>${zuViele(k) ? `More than ${WARE[k].max} ${WARE[k].max > 1 ? "aren’t available" : "isn’t needed"}.` : WARE[k].txt}${st.lager[k] ? ` ${st.lager[k]} in storage.` : ''}</small>${WARE[k].mat ? `<span class="zts">${zeigeZutaten(WARE[k].mat)}</span>` : ''}</span><b>${mal(WARE[k].bretter,"plank","planks")}${WARE[k].staub ? `<br>${WARE[k].staub} dust` : ''}</b></button>`;
-  fenster(kopf("Workshop") + `<p role="status">${text || `You have ${mal(st.bretter,"plank","planks")}. You get more from tree stumps.`}</p><div class="kats">${kats.map(f => `<button data-a="werkkat" data-id="${f}" aria-pressed="${f === werkKat}" class="${katOffen(f) ? '' : 'zu'}">${katOffen(f) ? KATEGORIE[f].n : '? ? ?'}</button>`).join('')}</div>${werkKat === 'weihnacht' ? "<p>These pieces are only available until 31 December. Whatever you build is yours to keep.</p>" : ''}<div class="liste">${auf ? baubar(werkKat).map(karte).join('') : `<p>You don’t know these building plans yet. ${KATEGORIE[werkKat].zu}</p>`}</div><button data-a="haus">Back to the parlour</button>`, teich);
+  fenster(kopf("Workshop") + `<p role="status">${text || `You have ${mal(st.bretter,"plank","planks")}. You get more from tree stumps.`}</p><div class="kats">${kats.map(f => `<button data-a="werkkat" data-id="${f}" aria-pressed="${f === werkKat}" class="${katOffen(f) ? '' : 'zu'}">${katOffen(f) ? KATEGORIE[f].n : '? ? ?'}</button>`).join('')}</div>${st.klotz || Object.keys(FIGUR).some(k => figurAn(k) || besitzt(FIGUR[k].w)) ? `<button class="ware ${st.klotz ? 'haupt' : ''}" data-a="schnitzbank">${bild('klotz')}<span>Carving Bench<small>${figurZeit() || "Turn a block into a figurine with a special effect."}</small></span><b>${mal(st.klotz,"block","blocks")}</b></button>` : ''}${werkKat === 'weihnacht' ? "<p>These pieces are only available until 31 December. Whatever you build is yours to keep.</p>" : ''}<div class="liste">${auf ? baubar(werkKat).map(karte).join('') : `<p>You don’t know these building plans yet. ${KATEGORIE[werkKat].zu}</p>`}</div><button data-a="haus">Back to the parlour</button>`, teich);
+}
+/* ---------- Schnitzen ---------- Umriss mit dem Finger nachfahren. Je genauer, desto länger wirkt die Figur */
+const figurZeit = () => Object.keys(FIGUR).filter(figurAn).map(k => k === 'muhme' ? "Aunty Figurine: ready for the next moor trip" : `${WARE[FIGUR[k].w].n}: still ${dauer(Math.ceil((st.figur[k]-Date.now())/6e4))}`).join(', ');
+/* Was gerade wirkt, als kleine Uhren oben am Bildrand: Figuren und Blutmond laufen ab, Tränke und die Muhmenfigur gelten einmal */
+const uhrzeit = ms => { const s = Math.max(0, Math.ceil(ms/1000)), z = n => String(n).padStart(2,'0'); return s >= 3600 ? `${Math.floor(s/3600)}:${z(Math.floor(s/60)%60)}:${z(s%60)}` : `${Math.floor(s/60)}:${z(s%60)}`; };
+const wirktGerade = () => [
+  ...(blut() ? [['blutmond', (1-uhr(spielzeit()).p)*SPIELTAG, "Blood Moon: Rare frogs turn up twice as often, and plants grow much faster. Every deal in the moor counts double."]] : []),
+  ...Object.keys(FIGUR).filter(figurAn).map(k => [FIGUR[k].w, k === 'muhme' ? 0 : st.figur[k]-Date.now(), `${WARE[FIGUR[k].w].n}: ${FIGUR[k].t}`]),
+  ...Object.keys(TRANK).filter(k => st.wirkt[k]).map(k => ['t_'+k, 0, `${TRANK[k].n}: ${TRANK[k].txt}`])];
+let buffZeichen = '';
+function buffs(){
+  const B = $('buffs'), a = ['teich','wild','karte'].includes(bild1) && !bauen && st.tut >= FERTIG ? wirktGerade() : [], key = bild1+a.map(x => x[0]); B.hidden = !a.length;
+  if(key !== buffZeichen){ buffZeichen = key; B.className = bild1; B.innerHTML = a.map(([b,ms],i) => `<button data-a="buff" data-id="${i}">${bild(b)}<b></b></button>`).join(''); }
+  a.forEach(([,ms,t],i) => { const X = B.children[i], u = ms ? uhrzeit(ms) : '1×'; if(X.lastChild.textContent !== u) X.lastChild.textContent = u; X.setAttribute('aria-label', t); });
+}
+setInterval(buffs, 1000);
+function schnitzbank(){
+  fenster(kopf("Carving Bench") + `<p role="status">You have ${mal(st.klotz,"Carving Block","Carving Blocks")}. With luck, you will find one inside a tree stump.</p>${figurZeit() ? `<p><b>Active now.</b> ${figurZeit()}</p>` : ''}<div class="liste">${Object.entries(FIGUR).filter(([,F]) => !F.moor || st.moor.pfad).map(([k,F]) => `<button class="ware" data-a="schnitze" data-id="${k}" ${st.klotz ? '' : 'disabled'}>${bild(F.w)}<span>${WARE[F.w].n}<small>${F.t}${F.moor ? '' : " Lasts 40 to 60 minutes."}</small></span><b>1 block</b></button>`).join('')}</div><p>Afterwards, you can place the figurine by the pond as decoration.</p><button data-a="werkstatt">Back</button>`, teich);
+}
+async function schnitze(k){
+  const F = FIGUR[k]; if(!F || st.klotz < 1 || F.moor && !st.moor.pfad) return; danach = null; dlg.close();
+  const m = await mini({}, `Carve: ${WARE[F.w].n}`, "Trace the dashed line with your finger. Take your time and it will be more precise.", [F.w]); if(!m) return;
+  const {b,hoch,g,I} = m, G = Math.min(b*.8, hoch*.78), x0 = (b-G)/2, y0 = (hoch-G)/2, E = document.createElementNS('http://www.w3.org/2000/svg','path'); E.setAttribute('d', F.d);
+  const N = 140, L = E.getTotalLength(), P = Array.from({length:N}, (_,i) => { const q = E.getPointAtLength(L*i/N); return {x:x0+q.x/100*G, y:y0+q.y/100*G, da:0}; }), NAH = 24; let alt = null, gut = 0, weg = 0, still = 0, spaene = [], fertig = 0;
+  m.stand = () => ({P, gut, weg, fertig});
+  const linie = (von, bis, zu) => { g.moveTo(P[von].x, P[von].y); for(let i=von+1;i<=bis;i++) g.lineTo(P[i%N].x, P[i%N].y); if(zu) g.closePath(); };
+  m.tick = dt => {
+    const f = m.finger; still = Math.max(0, still-dt);
+    if(f && !fertig){
+      const a = alt || f, s = Math.max(1, Math.ceil(Math.hypot(f.x-a.x,f.y-a.y)/6)); // auch bei schnellen Zügen keine Lücken
+      for(let i=1;i<=s;i++){ const x = a.x+(f.x-a.x)*i/s, y = a.y+(f.y-a.y)*i/s, d = P.map(q => Math.hypot(q.x-x,q.y-y)), nah = Math.min(...d), w = alt ? Math.hypot(f.x-a.x,f.y-a.y)/s : 0;
+        if(nah < NAH) P.forEach((q,j) => { if(d[j] < NAH*.8) q.da = 1; }); weg += w; gut += w*(nah < 9 ? 1 : nah < NAH ? 1-(nah-9)/(NAH-9)*.7 : 0);
+        if(w && nah < NAH && Math.random() < .5) spaene.push({x, y, vx:(Math.random()-.5)*160, vy:-60-Math.random()*120, t:.7, w:Math.random()*6}); }
+      if(alt && Math.hypot(f.x-a.x,f.y-a.y) > 1 && !still){ still = .26; laut('schael'); }
+    }
+    alt = f && {...f}; const da = P.filter(q => q.da).length/N;
+    if(!fertig && da > .97){ fertig = .001; klang(); $('mtext').textContent = "Done! The rest of the block falls away."; }
+    if(fertig && (fertig += dt) > 1.7 && !m.aus){ m.aus = true; return figurFertig(k, weg ? gut/weg : 0); }
+    spaene.forEach(q => { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += 500*dt; }); spaene = spaene.filter(q => q.t > 0);
+    g.fillStyle = '#4a3a63'; g.fillRect(0,0,b,hoch); g.fillStyle = '#7a5236'; g.fillRect(0,y0+G*.94,b,hoch); strich(g,'#2c2140',4,() => { g.moveTo(0,y0+G*.94); g.lineTo(b,y0+G*.94); });
+    const k2 = Math.min(1, fertig*1.4), r = G*.06; g.save(); g.globalAlpha = 1-k2; g.translate(0, k2*k2*60); g.fillStyle = '#c99a68'; g.lineJoin = 'round'; strich(g,'#2c2140',5,() => { g.rect(x0-r,y0-r,G+2*r,G+2*r); g.fill(); });
+    for(let i=0;i<7;i++) strich(g,'#a8784f',2.4,() => { const x = x0+G*(i+.5)/7; g.moveTo(x,y0-r+8); g.quadraticCurveTo(x+(i%2 ? 9 : -9),y0+G*.5,x,y0+G+r-8); });
+    g.lineCap = 'round'; g.setLineDash([3,11]); strich(g,'#2c2140',5,() => linie(0,N,true)); g.setLineDash([]);
+    for(const [w,c] of [[15,'#5f3f33'],[8,'#f0d2a4']]) strich(g,c,w,() => { for(let i=0;i<N;i++) if(P[i].da && P[(i+1)%N].da) linie(i,i+1); });
+    g.restore(); if(k2){ g.globalAlpha = k2; g.drawImage(I[F.w], x0-G*.02, y0-G*.02, G*1.04, G*1.04*68/66); g.globalAlpha = 1; }
+    g.fillStyle = '#f0d2a4'; spaene.forEach(q => { g.save(); g.translate(q.x,q.y); g.rotate(q.w+q.t*9); g.fillRect(-6,-2,12,4); g.restore(); });
+    $('mstand').textContent = `${Math.min(100, Math.round(da/.97*100))} % carved${weg > 40 ? `, accuracy ${Math.round(gut/weg*100)} %` : ''}`;
+  };
+}
+function figurFertig(k, genau){
+  M = null; const F = FIGUR[k], min = 40+Math.round(20*Math.min(1, Math.max(0,genau))); if(st.klotz < 1) return teich(); st.klotz--; st.lager[F.w] = (st.lager[F.w]||0)+1;
+  if(k === 'muhme') st.figur.muhme++; else st.figur[k] = Math.max(Date.now(), st.figur[k])+min*6e4; sichern(); if(k === 'muhme') laut('macht');
+  fenster(`<div class="blatt"><h2>${WARE[F.w].n}</h2>${bild(F.w)}<p>${genau > .85 ? "Every cut is perfect. The witch proudly blows away the shavings." : genau > .6 ? "A little crooked, but carved with a lot of feeling." : "Rather lopsided. That is exactly what makes it special."}</p><p>${F.t}</p>${k === 'muhme' ? '' : `<p>It lasts for <b>${mal(min,"minute","minutes")}</b>.</p>`}<p>The figurine is now in your storage.</p><button class="haupt" data-a="zu">Lovely!</button></div>`, teich);
 }
 function zimmere(k){ const n = WARE[k]?.bretter; if(!n || !kannBauen(k) || !katOffen(WARE[k].kat) || WARE[k].tief && !st.hoehle.da) return; st.bretter -= n; st.staub -= WARE[k].staub || 0; for(const z in WARE[k].mat) st.ing[z] -= WARE[k].mat[z]; st.lager[k] = (st.lager[k]||0)+1; sichern(); klang(); werkstatt(`${WARE[k].n} is finished and in your storage. You have ${mal(st.bretter,"plank","planks")} left.`); }
 
@@ -2064,7 +2239,7 @@ const beetSchluessel = () => beete().map(beetStufe).join('');
 const ernteBild = d => { const S = beetStand(d.saat, !!st.moor.pfad); return S.art || zbild(d.saat.a); };
 function beetBau(d){
   const n = beetStufe(d), b = [null,'spross','staude'][n] || n && ernteBild(d);
-  return `<button class="deko zst beet s${n}" data-c="${d.c}" data-a="${bauen?'':'beet'}" data-id="${d.c}" aria-label="Raised bed, ${["empty","something is sprouting","something is growing","ready to harvest"][n]}" style="${pos(d.c,.98,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri('beet')}" alt="">${n ? (n > 2 && !(d.saat.b && d.saat.b !== d.saat.a) ? [22,50,78] : n > 2 ? [50] : [26,72]).map(x => `<img class="saat" src="${bildUri(b)}" alt="" style="left:${x}%">`).join('') : ''}${n > 2 ? '<i class="punkt"></i>' : ''}</button>`;
+  return `<button class="deko zst beet s${n}" data-c="${d.c}" data-a="${bauen?'':'beet'}" data-id="${d.c}" aria-label="Raised bed, ${["empty","something is sprouting","something is growing","ready to harvest"][n]}" style="${pos(d.c,.98,-.12)}height:${zelle}px;z-index:${zeile(d.c)+3}"><img src="${bildUri(ansicht(d).n)}" alt="">${n ? (n > 2 && !(d.saat.b && d.saat.b !== d.saat.a) ? [22,50,78] : n > 2 ? [50] : [26,72]).map(x => `<img class="saat" src="${bildUri(b)}" alt="" style="left:${d.s > 2 ? 50+(x-50)*.45 : x}%">`).join('') : ''}${n > 2 ? '<i class="punkt"></i>' : ''}</button>`;
 }
 const kenntPflanze = k => st.kbuch[k] || st.kbuch[k+'r'];
 function beetTippen(c){ const d = st.put.find(x => x.id === 'beet' && x.c === +c); if(!d) return; beetNr = d.c; if(beetReif(d)) return ernteBeet(d); saat = []; beetBlatt(); }
@@ -2108,7 +2283,7 @@ function gastOrt(){ const G = $('gast'); if(G) G.style.left = `calc(${hausOrt*10
 // Wer sich noch nicht getraut hat: abends die Katze, am Tag der Rabe, wenn etwas glitzert
 const gastDa = () => st.tut < FERTIG || st.frogs.length < 4 ? '' : nacht() ? st.tiere.da.katze ? '' : 'katze' : !st.tiere.da.rabe && st.put.some(d => LOCKT.includes(d.id)) ? 'rabe' : '';
 function tierZeigen(){
-  const T = st.tiere, X = $('tier'), G = $('gast'), a = T.wer, g = gastDa(); X.hidden = !a; $('schlaefer').innerHTML = tierArten().filter(x => x !== a).map(x => `<img src="${tierBild(x, true, T.kost[x])}" alt="">`).join('');
+  const T = st.tiere, X = $('tier'), G = $('gast'), a = T.wer, g = gastDa(); X.hidden = !a; $('schlaefer').innerHTML = tierArten().filter(x => x !== a).map(x => `<span class="${x}"><i>${bild('arm')}</i><img src="${tierBild(x, true, T.kost[x])}" alt=""></span>`).join('');
   if(a){ X.innerHTML = `<img src="${tierBild(a, tierRuht(), T.kost[a])}" alt="">${T.fund ? '<b>!</b>' : ''}${tierRuht() && !T.fund ? '<i>z z z</i>' : ''}`; X.dataset.art = a; X.setAttribute('aria-label', T.fund ? T.name[a]+" has something for you" : "Stroke "+T.name[a]); if(!X.classList.contains('geht')){ X.style.transition = 'none'; X.style.left = tierLinks()+'px'; } }
   G.hidden = !g; if(g){ G.dataset.a = 'gast'; G.dataset.id = g; G.setAttribute('aria-label', g === 'katze' ? "A strange cat" : "A strange raven"); G.innerHTML = `<img src="${tierBild(g)}" alt="">`; gastOrt(); }
 }
@@ -2158,19 +2333,20 @@ const schrankWer = wer => tierArten().length ? `<div class="kats"><button data-a
 const hatZ = z => Object.entries(z).every(([k,n]) => st.ing[k] >= n);
 function tierSchrank(a){
   Q = null; if(st.tiere.da[a]) tierDran = a; a = st.tiere.da[tierDran] ? tierDran : tierArten()[0]; if(!a) return schrank(); tierDran = a; const T = st.tiere, y = dlg.open ? dlg.scrollTop : 0;
-  fenster(kopf("Wardrobe") + schrankWer(a) + `<div class="blatt"><img src="${tierBild(a, false, T.kost[a])}" alt="${T.name[a]}"></div><div class="liste">${T.kost[a] ? "<button class=\"ware\" data-a=\"kostuem\" data-id=\"\"><span></span><span>No costume<small>Just as nature made them</small></span><b>Take off</b></button>" : ''}${Object.keys(TIERKLEID).filter(k => T.schrank.includes(k) || !TIERKLEID[k].wn || istDezember()).map(k => { const da = T.schrank.includes(k), an = T.kost[a] === k; return `<button class="ware" data-a="kostuem" data-id="${k}" aria-pressed="${an}" ${da || hatZ(TIERKLEID[k].z) ? '' : 'disabled'}><img src="${kostuemUri(k)}" alt=""><span>${TIERKLEID[k].n}${da ? "<small>Fits all pets</small>" : `<span class="zts">${zeigeZutaten(TIERKLEID[k].z)}</span>${TIERKLEID[k].wn ? "<small>Only until 31 December</small>" : ''}`}</span><b>${an ? "On" : da ? "Put on" : "Sew"}</b></button>`; }).join('')}</div>`, teich);
+  fenster(kopf("Wardrobe") + schrankWer(a) + `<div class="blatt"><img src="${tierBild(a, false, T.kost[a])}" alt="${T.name[a]}"></div><p>There is one spot each on the head, neck and back.</p><div class="liste">${T.kost[a] ? "<button class=\"ware\" data-a=\"kostuem\" data-id=\"\"><span></span><span>No costume at all<small>Just as nature made them</small></span><b>Take off</b></button>" : ''}${Object.keys(TIERKLEID).filter(k => T.schrank.includes(k) || !TIERKLEID[k].wn || istDezember()).map(k => { const da = T.schrank.includes(k), an = T.kost[a]?.[TIERKLEID[k].s] === k; return `<button class="ware" data-a="kostuem" data-id="${k}" aria-pressed="${an}" ${da || hatZ(TIERKLEID[k].z) ? '' : 'disabled'}><img src="${kostuemUri(k)}" alt=""><span>${TIERKLEID[k].n}${da ? `<small>${TIERPLATZ[TIERKLEID[k].s]}, fits every pet</small>` : `<span class="zts">${zeigeZutaten(TIERKLEID[k].z)}</span>${TIERKLEID[k].wn ? "<small>Only until 31 December</small>" : ''}`}</span><b>${an ? "Take off" : da ? "Put on" : "Sew"}</b></button>`; }).join('')}</div>`, teich);
   dlg.scrollTop = y;
 }
 function kostuem(k){
   const T = st.tiere, a = tierDran; if(!T.da[a]) return;
   if(!k){ delete T.kost[a]; sichern(); return tierSchrank(a); } const K = TIERKLEID[k]; if(!K) return;
   if(!T.schrank.includes(k)){ if(!hatZ(K.z) || K.wn && !istDezember()) return; return beginne(`Sew ${K.n}`, 'tierschrank', [...handgriffe(K.z).slice(0,2), naehNaht], kostuemFertig, k); }
-  T.kost[a] = k; sichern(); laut(TIER[a].laut); tierSchrank(a);
+  const W = T.kost[a] ??= {}; if(W[K.s] === k) delete W[K.s]; else W[K.s] = k; if(!Object.keys(W).length) delete T.kost[a];
+  sichern(); laut(TIER[a].laut); tierSchrank(a);
 }
 function kostuemFertig(){
   const k = Q.id, K = TIERKLEID[k], T = st.tiere, a = tierDran; Q = null; if(T.schrank.includes(k) || !hatZ(K.z)) return tierSchrank(a);
-  for(const z in K.z) st.ing[z] -= K.z[z]; T.schrank.push(k); T.kost[a] = k; sichern(); klang(); setTimeout(() => laut(TIER[a].laut), 500);
-  fenster(`<div class="blatt"><h2>${K.n}</h2><img src="${tierBild(a,false,k)}" alt=""><p>Finished! ${T.name[a]} turns around once and is visibly proud.</p><p>The costume fits all your pets.</p><div class="reihe"><button class="w" data-a="tierschrank">To the wardrobe</button><button class="haupt w" data-a="zu">Done</button></div></div>`, teich);
+  for(const z in K.z) st.ing[z] -= K.z[z]; T.schrank.push(k); (T.kost[a] ??= {})[K.s] = k; sichern(); klang(); setTimeout(() => laut(TIER[a].laut), 500);
+  fenster(`<div class="blatt"><h2>${K.n}</h2><img src="${tierBild(a,false,T.kost[a])}" alt=""><p>Finished! ${T.name[a]} turns around once and is visibly proud.</p><p>The costume fits all your pets.</p><div class="reihe"><button class="w" data-a="tierschrank">To the wardrobe</button><button class="haupt w" data-a="zu">Done</button></div></div>`, teich);
 }
 
 /* ---------- Teleskop, Sternschnuppen und Sternenbuch ---------- */
@@ -2317,17 +2493,18 @@ async function spielFels(h){
 function stumpfEnde(h, top, bau){
   M = null; const stufe = hoehenStufe(top), B = stumpfBeute(stufe), neu = Math.floor(top/METERPX) > METER(), alt = st.rekord; st.rekord = Math.max(st.rekord, Math.floor(top)); B.bretter += traegt('harzstab')+(ast(st.baum,'bluete',6) ? 2 : 0); st.bretter += B.bretter; st.staub += B.staub;
   const fund = [`${B.bretter} planks`, ...Object.entries(B.ing).map(([k,n]) => finde(k,n)), ...(B.staub ? [`${B.staub} magic dust`] : [])]; let extra = ''; if(B.deko){ const d = zufall(DEKOWARE.filter(k => WARE[k].stufe === 2)); st.lager[d] = (st.lager[d]||0)+1; extra = `<p class="fund">${bild(d)} Something was hanging at the very top: <b>${WARE[d].n}</b>!</p>`; }
+  if(++st.klotzpech >= KLOTZPECH || Math.random() < KLOTZGLUECK){ st.klotzpech = 0; st.klotz++; extra += `<p class="fund">${bild('klotz')} Deep in the wood is a flawless <b>Carving Block</b>. Turn it into a figurine in the workshop.</p>`; }
   raeume(h); const wild = inWild(); if(bau) (wild ? st.wild : st).hind.push({a:'bau', c:h.c, bis:wild ? (HEUTE()+1)*SPIELTAG-st.versatz : Date.now()+STD}); sichern();
   fenster(`<div class="blatt"><h2>${bau ? "The Ground Gives Way!" : "The Stump Shatters"}</h2>${bild(bau ? 'h_bau' : 'holz')}${top ? `<p>Height: <b>${Math.floor(top/METERPX)} metres</b>${stufe ? `, ${HOEHENNAME[stufe-1]}` : ''}. ${neu ? alt ? "New record!" : "Your first record!" : `Your record: ${METER()} metres.`}</p>` : ''}<p>You collect: ${fund.slice(0,-1).join(', ')} and ${fund.at(-1)}.</p>${extra}${bau ? "<p>Beneath the roots lies a <b>badger’s den</b>. It stays open "+(wild ? "until morning" : "for an hour")+" if you dare to go in.</p>" : ''}<button class="haupt" data-a="zu">Continue</button></div>`, nachSpiel);
 }
 async function spielStumpf(h){
-  const m = await mini(h, "Smash the Tree Stump", "Drag the frog left and right. Further up, falling leaves carry you, and rotten branches come crashing down.", [formName('see'),'h_stumpf'], () => stumpfEnde(h, 0, false)); if(!m) return;
+  const m = await mini(h, "Smash the Tree Stump", "Drag the frog left and right. Further up, falling leaves carry you, and rotten branches come crashing down.", [formName('see'),'h_stumpf','er_klebt'], () => stumpfEnde(h, 0, false)); if(!m) return;
   const {b,hoch,g,I} = m, G = 1700, V = 790, BODEN = 44, stamm = 30;
-  let x = b/2, y = BODEN, vy = V, cam = 0, top = 0, rettung = bonus('see'), phase = 'hoch', wackel = 0, kraft = 0, nach = 0, zielX = b/2, hoechst = 120, seite = 1, aeste = [], brocken = [], naechster = 1.2, benommen = 0, luecke = 80, nachBlatt = true, stufe = 0, beute = 0, zeigBeute = 0; const rekord = st.rekord;
+  let x = b/2, y = BODEN, vy = V, cam = 0, top = 0, rettung = bonus('see'), phase = 'hoch', wackel = 0, kraft = 0, nach = 0, zielX = b/2, hoechst = 120, seite = 1, aeste = [], brocken = [], naechster = 1.2, benommen = 0, luecke = 80, nachBlatt = true, stufe = 0, beute = 0, zeigBeute = 0, pilzWort = 0; const rekord = st.rekord;
   // Ab BLATTAB ersetzen langsam fallende Blätter manche Äste, ab BROCKENAB stürzen morsche Äste herab: immer öfter und immer schneller
   const BLATTAB = 1200, BROCKENAB = 1800, BLATTWEG = 300;
   const blaetter = () => { const lo = hoechst-luecke+20, mitte = b/2+(Math.random()-.5)*b*.3, v = 38+Math.min(45, hoechst/160); for(let i=0;i<3;i++) aeste.push({blatt:true, lo, hi:lo+BLATTWEG, y:lo+30+i*BLATTWEG/3, vor:0, v, mitte:mitte+(i-1)*b*.14, x:mitte, w:Math.max(24, 36-hoechst/500), ph:Math.random()*6, f:['#d98c3a','#c9653f','#e2b04a'][i], bruch:0}); hoechst = lo+BLATTWEG+30; };
-  const wachse = () => { while(hoechst < cam+hoch*1.6){ if(hoechst > BLATTAB && !nachBlatt && Math.random() < Math.min(.6, .4+hoechst/20000)){ blaetter(); nachBlatt = true; continue; } nachBlatt = hoechst < BLATTAB; const s = Math.min(1, hoechst/6000); aeste.push({y:hoechst, s:seite, len:b*(.46-.24*s)*(.86+Math.random()*.28), bruch:0}); if(Math.random() < .82) seite = -seite; luecke = 78+Math.min(72, hoechst/42)+Math.random()*10; hoechst += luecke; } aeste = aeste.filter(a => (a.blatt ? a.hi : a.y) > cam-120 || phase !== 'hoch'); };
+  const wachse = () => { while(hoechst < cam+hoch*1.6){ if(hoechst > BLATTAB && !nachBlatt && Math.random() < Math.min(.6, .4+hoechst/20000)){ blaetter(); nachBlatt = true; continue; } nachBlatt = hoechst < BLATTAB; const s = Math.min(1, hoechst/6000); const pilz = hoechst > 700 && Math.random() < .1; aeste.push({y:hoechst, pilz, s:seite, len:b*(.46-.24*s)*(.86+Math.random()*.28), bruch:0}); if(Math.random() < .82) seite = -seite; luecke = 78+Math.min(72, hoechst/42)+Math.random()*10; hoechst += luecke; } aeste = aeste.filter(a => (a.blatt ? a.hi : a.y) > cam-120 || phase !== 'hoch'); };
   const Y = w => hoch-46-(w-cam);
   m.tick = dt => {
     const p = m.finger || m.zeiger; benommen = Math.max(0, benommen-dt); if(p && !benommen) zielX = p.x;
@@ -2337,7 +2514,7 @@ async function spielStumpf(h){
       if(stufe < 2 && top > BROCKENAB){ stufe = 2; $('mtext').textContent = "Watch out, rotten branches! The sign at the top shows where they will fall."; }
       wachse(); x += Math.max(-760*dt, Math.min(760*dt, (zielX-x)*14*dt)); x = Math.max(24, Math.min(b-24, x));
       const alt = y; vy -= G*dt; y += vy*dt;
-      if(vy < 0) for(const a of aeste){ if(a.bruch || alt < (a.blatt ? a.vor : a.y) || y > a.y) continue; if(a.blatt){ if(Math.abs(x-a.x) > a.w+14) continue; y = a.y; vy = V; a.bruch = .001; laut('blatt'); break; } const l0 = a.s < 0 ? 0 : b-stamm-a.len, l1 = a.s < 0 ? stamm+a.len : b; if(x > l0-14 && x < l1+14){ y = a.y; vy = V; a.bruch = .001; laut('ast'); break; } }
+      if(vy < 0) for(const a of aeste){ if(a.bruch || alt < (a.blatt ? a.vor : a.y) || y > a.y) continue; if(a.blatt){ if(Math.abs(x-a.x) > a.w+14) continue; y = a.y; vy = V; a.bruch = .001; laut('blatt'); break; } const l0 = a.s < 0 ? 0 : b-stamm-a.len, l1 = a.s < 0 ? stamm+a.len : b; if(x > l0-14 && x < l1+14){ y = a.y; vy = a.pilz ? V*1.65 : V; a.bruch = .001; laut(a.pilz ? 'sprung' : 'ast'); if(a.pilz && !pilzWort){ pilzWort = 1; $('mtext').textContent = "Wheee! Red bouncy mushrooms fling you extra high."; } break; } }
       if(alt > y && vy > 0) quak('see', .25); // nur beim Absprung
       if(y <= BODEN && cam < 60){ y = BODEN; vy = V; }
       top = Math.max(top, y); cam = Math.max(cam, y-hoch*.46);
@@ -2355,12 +2532,15 @@ async function spielStumpf(h){
     const v = Math.min(1, cam/5000), hi = g.createLinearGradient(0,0,0,hoch); hi.addColorStop(0, `rgb(${96-50*v},${84-50*v},${140-60*v})`); hi.addColorStop(1, `rgb(${214-120*v},${150-80*v},${160-60*v})`); g.fillStyle = hi; g.fillRect(-20,-20,b+40,hoch+40);
     g.fillStyle = '#fff6d8'; for(let i=0;i<26;i++){ const sy = ((i*173+cam*.25)%(hoch+20)); g.globalAlpha = .15+.6*v; g.beginPath(); g.arc((i*97)%b, sy, 1.4+(i%3)*.5, 0, 7); g.fill(); } g.globalAlpha = 1;
     for(const s of [0,1]){ const x0 = s ? b-stamm : 0; g.fillStyle = '#7a5340'; g.fillRect(s ? x0 : -20, -20, stamm+20, hoch+40); strich(g,'#2c2140',4,() => { const k = s ? x0 : stamm; g.moveTo(k,-20); g.lineTo(k,hoch+20); }); strich(g,'#5f3f33',2.4,() => { for(let i=-1;i<9;i++){ const ty = i*90+(cam%90); g.moveTo(x0+9,ty); g.lineTo(x0+12,ty+34); g.moveTo(x0+20,ty+40); g.lineTo(x0+18,ty+70); } }); }
+    if(lauertHier(m, 'stumpf')){ m.ery ??= METERPX*(52+Math.random()*30); const ey = Y(m.ery); if(ey > -60 && ey < hoch+60){ const P = I.er_klebt, w = 50, q = w*P.height/P.width; if(m.er === 1 && ey > 60){ m.er = 2; gesehen('stumpf'); } g.save(); g.translate(m.ery%2 < 1 ? stamm*.55 : b-stamm*.55, ey); g.globalAlpha = .8; g.drawImage(P, -w/2, -q/2, w, q); g.restore(); } }
     if(rekord > 200){ const ry = Y(rekord); if(ry > -20 && ry < hoch+20){ g.setLineDash([9,8]); strich(g,'#ffd36a',3,() => { g.moveTo(stamm,ry); g.lineTo(b-stamm,ry); }); g.setLineDash([]); g.fillStyle = '#ffd36a'; g.font = "16px \"Patrick Hand\",cursive"; g.textAlign = 'center'; g.fillText("Your record", b/2, ry-7); } }
     g.lineCap = 'round'; g.lineJoin = 'round'; aeste.forEach(a => { if(a.blatt){ const by = Y(a.y)+(a.bruch ? 500*a.bruch*a.bruch : 0), w = a.w+6; if(by > hoch+60 || by < -40) return;
       g.save(); g.globalAlpha = Math.max(0, Math.min(1, (a.hi-a.y)/30, (a.y-a.lo)/16+.3)); g.translate(a.x,by+5); g.rotate(Math.cos(a.ph)*.16+a.bruch*2); g.fillStyle = a.f; strich(g,'#2c2140',3,() => { g.moveTo(-w,0); g.quadraticCurveTo(-w*.3,-17,w,-3); g.quadraticCurveTo(w*.2,17,-w,0); g.fill(); }); strich(g,'#2c2140',1.8,() => { g.moveTo(-w-8,3); g.quadraticCurveTo(0,-2,w*.75,-2); g.moveTo(-w*.25,-1); g.lineTo(-w*.05,-7); g.moveTo(-w*.1,-1); g.lineTo(w*.15,6); }); g.restore(); return; }
       const ay = Y(a.y)+(a.bruch ? 500*a.bruch*a.bruch : 0), x0 = a.s < 0 ? stamm-4 : b-stamm+4, x1 = x0-a.s*a.len, k = a.bruch*1.4; if(ay > hoch+60 || ay < -40) return; g.save(); g.translate(x0,ay+6); g.rotate(-a.s*-k); g.translate(-x0,-ay-6);
       strich(g,'#2c2140',15,() => { g.moveTo(x0,ay+6); g.quadraticCurveTo((x0+x1)/2,ay+10,x1,ay+6); }); strich(g,'#a8784f',9.5,() => { g.moveTo(x0,ay+6); g.quadraticCurveTo((x0+x1)/2,ay+10,x1,ay+6); });
-      g.fillStyle = '#8fbf4e'; g.strokeStyle = '#2c2140'; g.lineWidth = 2; for(const q of [.35,.72,1]){ g.beginPath(); g.ellipse(x0+(x1-x0)*q, ay-3, 9, 5, a.s*.5, 0, 7); g.fill(); g.stroke(); } g.restore(); });
+      g.fillStyle = '#8fbf4e'; g.strokeStyle = '#2c2140'; g.lineWidth = 2; for(const q of [.35,.72,1]){ g.beginPath(); g.ellipse(x0+(x1-x0)*q, ay-3, 9, 5, a.s*.5, 0, 7); g.fill(); g.stroke(); }
+      if(a.pilz){ const mx = x0+(x1-x0)*.62, k = a.bruch ? .6 : 1; g.translate(mx,ay+2); g.scale(1,k); g.fillStyle = '#fff3df'; strich(g,'#2c2140',3,() => { g.moveTo(-8,2); g.lineTo(-6,-15); g.lineTo(6,-15); g.lineTo(8,2); g.closePath(); g.fill(); }); g.fillStyle = '#e0506a'; strich(g,'#2c2140',3,() => { g.moveTo(-30,-13); g.quadraticCurveTo(-26,-36,0,-36); g.quadraticCurveTo(26,-36,30,-13); g.quadraticCurveTo(0,-20,-30,-13); g.fill(); }); g.fillStyle = '#fff'; for(const [px,py,pr] of [[-14,-24,4],[2,-29,4.6],[16,-22,3.6]]){ g.beginPath(); g.arc(px,py,pr,0,7); g.fill(); } }
+      g.restore(); });
     if(Y(0) < hoch+60){ g.fillStyle = '#5d8a58'; g.fillRect(-20,Y(0),b+40,120); const w = 118, sy = Y(BODEN)-10, k = phase === 'platt' ? Math.min(1,nach*3) : 0;
       if(k){ for(const s of [-1,1]){ g.save(); g.beginPath(); g.rect(s < 0 ? 0 : b/2, 0, b/2, hoch+40); g.translate(s*k*34, k*8); g.beginPath(); g.rect(s < 0 ? b/2-w : b/2, sy-20, w, 160); g.clip(); g.drawImage(I.h_stumpf, b/2-w/2, sy-32, w, w*.94); g.restore(); } } else g.drawImage(I.h_stumpf, b/2-w/2, sy-32, w, w*.94); }
     brocken.forEach(q => { if(q.warn > 0){ g.save(); g.translate(q.x,30+Math.sin(q.warn*24)*3); g.fillStyle = '#ffd36a'; strich(g,'#2c2140',3,() => { g.moveTo(-17,-14); g.lineTo(17,-14); g.lineTo(0,16); g.closePath(); g.fill(); }); strich(g,'#b93f52',4,() => { g.moveTo(0,-9); g.lineTo(0,0); g.moveTo(0,6); g.lineTo(0,6.5); }); g.restore(); return; }
@@ -2387,7 +2567,7 @@ async function spielDorn(h){
   m.tick = dt => {
     zeit += dt; g.fillStyle = '#4f7350'; g.fillRect(0,0,b,hoch); g.fillStyle = '#3f6042'; for(let i=0;i<22;i++){ g.beginPath(); g.ellipse((i*83)%b, (i*127)%H, 60, 38, i, 0, 7); g.fill(); } g.fillStyle = '#5d8a58'; g.fillRect(0,hoch-60,b,60);
     g.globalAlpha = .5+.5*Math.min(1,fall); g.drawImage(I.k_frosch, b/2-38, H/2-34, 76, 76); g.globalAlpha = 1;
-    if(!dornen.some(d => d.hp > 0)){ fall += dt; if(fall > 1 && !m.aus){ m.aus = true; klang(); return ende(Math.random() < .3*glueckBlut()); } }
+    if(!dornen.some(d => d.hp > 0)){ fall += dt; if(fall > 1 && !m.aus){ m.aus = true; klang(); return ende(Math.random() < .3*glueckFrosch()); } }
     g.lineCap = 'round'; ranken.forEach((r,i) => { const sw = Math.sin(zeit*1.3+i*1.7)*5+fall*fall*hoch*1.2; for(const [w,c] of [[19,'#2c2140'],[13,'#6b4a5a'],[4,'#8f6a7a']]) strich(g,c,w,() => { g.moveTo(r[0][0],r[0][1]+sw); g.bezierCurveTo(r[1][0],r[1][1]+sw,r[2][0],r[2][1]+sw,r[3][0],r[3][1]+sw); }); });
     dornen.forEach(d => { if(d.hp < 1) return; const o = ort(d), w = d.hp > 1 ? 13 : 9; g.beginPath(); g.moveTo(o.bx-o.nx*w,o.by-o.ny*w); g.lineTo(o.x+(o.x-o.bx)*(d.hp > 1 ? .75 : .45), o.y+(o.y-o.by)*(d.hp > 1 ? .75 : .45)); g.lineTo(o.bx+o.nx*w,o.by+o.ny*w); g.closePath(); g.fillStyle = d.hp > 1 ? '#e8a08a' : '#f0dcc8'; g.fill(); g.strokeStyle = '#2c2140'; g.lineWidth = 2.6; g.lineJoin = 'round'; g.stroke(); });
     const fx = b/2-22, fy = hoch-42;
@@ -2413,7 +2593,7 @@ async function spielQuelle(h){
     if(i !== lied[n]){ hoeren = true; laut('falsch'); sage("Not quite. The spring sings it once more."); await warte(1100); if(M === m) vorsingen(); return; }
     n++; const fertig = n === lied.length; if(fertig) hoeren = true; await zeig(i, 220); if(M !== m || !fertig) return;
     if(++runde < 3){ sage("Beautiful!"); await warte(700); if(M === m) neue(); return; }
-    m.aus = true; klang(); if(Math.random() >= .5*glueckBlut()){ st.kristall++; gewonnen(h, "The Spring Hums Contentedly", 'kristall', "A <b>magic crystal</b> rises from the water. Then the spring quietly runs dry."); }
+    m.aus = true; klang(); if(Math.random() >= .5*glueckFrosch()){ st.kristall++; gewonnen(h, "The Spring Hums Contentedly", 'kristall', "A <b>magic crystal</b> rises from the water. Then the spring quietly runs dry."); }
     else { const id = seltener(); gewonnen(h, `Surfaced: ${FROSCH[id].n}!`, id, fange(id)); sichern(); }
   };
   neue();
@@ -2476,28 +2656,39 @@ function loreEnde(h, meter, perlen){
   gewonnen(h, meter ? "End of the line!" : "The Track Is Clear", 'klore', `${meter ? `You made it <b>${meter} metres</b>. ${neu ? alt ? "New record!" : "Your first record!" : `Your record: ${G.lore} metres.`}</p><p>` : ''}In the cart are ${reihung(T)}.`); klang();
 }
 async function spielLore(h){
-  const m = await mini(h, "Old Tracks", "Swipe up: jump. Swipe down: duck.", [formName('spring'),'splitter','klore'], () => loreEnde(h,0,0)); if(!m) return;
-  const {b,hoch,g,I} = m, gl = hoch*.7, cx = b*.27, doppelt = bonus('spring') ? 2 : 1, rekord = H().lore; let y = 0, vy = 0, duck = 0, dist = 0, v = 205, zeit = 0, naechst = 420, dinge = [], punkte = 0, spruenge = 0, wisch = null, schutz = traegt('kristallmantel') ? 1 : 0, heil = 0, sturz = 0, ruettel = 0;
+  const m = await mini(h, "Old Tracks", "Swipe up: jump. Swipe down: duck.", [formName('spring'),'splitter','klore','er_lauert'], () => loreEnde(h,0,0)); if(!m) return;
+  const {b,hoch,g,I} = m, gl = hoch*.7, cx = b*.27, doppelt = bonus('spring') ? 2 : 1, rekord = H().lore; let y = 0, vy = 0, duck = 0, dist = 0, v = 205, zeit = 0, naechst = 420, dinge = [], punkte = 0, spruenge = 0, wisch = null, schutz = traegt('kristallmantel') ? 1 : 0, heil = 0, sturz = 0, ruettel = 0, schub = 0, flug = 0, gezeigt = 0;
   const spring = () => { if(m.aus || spruenge >= doppelt) return; spruenge++; vy = 640; duck = 0; quak('spring', .3); laut('sprung'); }, ducke = () => { if(m.aus) return; duck = .62; if(y > 0) vy = -900; laut('wusch'); };
   m.ab = p => { wisch = {y:p.y, zu:0}; };
-  m.stand = () => ({y, dinge, dist, v, cx, spring, ducke, punkte, duck});
-  const neu = () => { const s = Math.min(1, dist/12000), art = zufall(dist < 1600 ? ['stein','stein','balken'] : ['stein','balken','luecke','stein','balken']), x = b+90; dinge.push({art, x, w:art === 'luecke' ? 74+s*46 : 30}); if(Math.random() < .75) for(let i=0;i<4;i++) dinge.push({art:'splitter', x:x-54+i*36, h:art === 'balken' ? 16 : 74+Math.sin((i+.5)/4*Math.PI)*42}); naechst = v*(1.02-.2*s)+110+Math.random()*190; };
+  m.stand = () => ({y, dinge, dist, v, cx, spring, ducke, punkte, duck, schub});
+  // Leuchtende Gleise, Rampe, Schlucht: Mit Schwung trägt der Flug von allein hinüber, sonst rettet ein Sprung in der Luft
+  const RAMPE = 78, HOCH = 42, schlucht = () => {
+    const x = b+110, r = x+v*.75+90, w = Math.min(520, v*1.02), mitte = r+16+w/2; dinge.push({art:'turbo', x, w:130}, {art:'rampe', x:r, w:0}, {art:'luecke', x:mitte, w});
+    for(let i=0;i<7;i++) { const t = (i+.7)/7.6*.98; dinge.push({art:'splitter', x:r+t*v*1.45, h:HOCH+800*t-875*t*t+28}); } // genau auf der Flugbahn naechst = r-x+w+v*1.15+170;
+    if(!gezeigt){ gezeigt = 1; $('mtext').textContent = "The tracks are glowing! Build up speed, there is a ramp coming."; }
+  };
+  const neu = () => { if(dist > 1100 && Math.random() < .24) return schlucht(); const s = Math.min(1, dist/12000), art = zufall(dist < 1600 ? ['stein','stein','balken'] : ['stein','balken','luecke','stein','balken']), x = b+90; dinge.push({art, x, w:art === 'luecke' ? 74+s*46 : 30}); if(Math.random() < .75) for(let i=0;i<4;i++) dinge.push({art:'splitter', x:x-54+i*36, h:art === 'balken' ? 16 : 74+Math.sin((i+.5)/4*Math.PI)*42}); naechst = v*(1.02-.2*s)+110+Math.random()*190; };
   m.tick = dt => {
     zeit += dt; const T0 = m.finger; if(wisch){ if(T0){ const d = T0.y-wisch.y; if(!wisch.zu && Math.abs(d) > 22){ wisch.zu = 1; d < 0 ? spring() : ducke(); } } else { if(!wisch.zu) wisch.y < hoch*.5 ? spring() : ducke(); wisch = null; } }
     if(!m.aus){
-      v = Math.min(560, 205+dist*.021); dist += v*dt; naechst -= v*dt; if(naechst < 0) neu(); dinge.forEach(d => d.x -= v*dt); dinge = dinge.filter(d => d.x > -120 && !d.weg); duck = Math.max(0, duck-dt); heil = Math.max(0, heil-dt);
-      const loch = dinge.some(d => d.art === 'luecke' && Math.abs(d.x-cx) < d.w/2-8), vor = y; vy -= 1750*dt; y += vy*dt; if(y <= 0 && !(loch && !heil)){ if(vor > 0) laut('ast'); y = 0; vy = 0; spruenge = 0; }
+      v = Math.min(560, 205+dist*.021); schub = Math.max(0, schub-dt); const eil = v*(schub ? 1.45 : 1); dist += eil*dt; naechst -= eil*dt; if(naechst < 0) neu(); dinge.forEach(d => d.x -= eil*dt); dinge = dinge.filter(d => d.x > -120-d.w && !d.weg || d.art === 'splitter' && d.x > -40 && !d.weg); duck = Math.max(0, duck-dt); heil = Math.max(0, heil-dt);
+      const loch = dinge.some(d => d.art === 'luecke' && Math.abs(d.x-cx) < d.w/2-8), vor = y; vy -= 1750*dt; y += vy*dt; if(y <= 0 && !(loch && !heil)){ if(vor > 0) laut('ast'); y = 0; vy = 0; spruenge = 0; flug = 0; }
+      for(const d of dinge){ if(d.art === 'turbo' && !d.an && Math.abs(d.x-cx) < d.w/2 && y < 14){ d.an = 1; schub = 2.1; laut('wusch'); } if(d.art === 'rampe' && !d.los){ const u = (cx-d.x+RAMPE)/RAMPE; if(u > 0 && y <= u*HOCH+2){ y = Math.min(1,u)*HOCH; vy = 0; duck = 0; } if(u >= 1){ d.los = 1; if(y <= HOCH+2){ y = HOCH; vy = 800; spruenge = 0; flug = 1; quak('spring', .4); laut('sprung'); } } } }
       const hoehe = duck ? 34 : 66; let knall = loch && y < -6 && !heil; for(const d of dinge){ const dx = Math.abs(d.x-cx); if(d.art === 'splitter'){ if(dx < 30 && d.h > y-8 && d.h < y+hoehe+12){ d.weg = 1; punkte++; laut('fund'); } } else if(!heil && (d.art === 'stein' && dx < 33 && y < 24 || d.art === 'balken' && dx < 32 && y+hoehe > 44)) knall = true; }
       if(knall){ laut('wumms'); if(schutz){ schutz = 0; heil = 1.5; y = Math.max(0,y); vy = 420; ruettel = .4; $('mtext').textContent = "The Crystal Cloak absorbs the crash!"; } else { m.aus = true; vy = 380; ruettel = .7; } }
     } else { sturz += dt; vy -= 1500*dt; y += vy*dt; if(sturz > 1.15 && !m.weg){ m.weg = 1; return loreEnde(h, Math.floor(dist/40), punkte); } }
     ruettel = Math.max(0, ruettel-dt); g.save(); if(ruettel) g.translate((Math.random()-.5)*20*ruettel,(Math.random()-.5)*16*ruettel);
     g.fillStyle = '#1a1838'; g.fillRect(-20,-20,b+40,hoch+40);
     for(const [tief,f,n,gr] of [[.18,'#26234a',7,1.3],[.4,'#322e5e',6,1]]){ g.fillStyle = f; for(let i=0;i<n;i++){ const w = b/(n-2), x = ((i*w*1.1-dist*tief)%(w*n*1.1)+w*n*1.1)%(w*n*1.1)-w; g.beginPath(); g.moveTo(x-w*.5,-10); g.lineTo(x,hoch*(.2+i%3*.07)*gr); g.lineTo(x+w*.5,-10); g.fill(); g.beginPath(); g.moveTo(x+w*.1,gl+30); g.lineTo(x+w*.55,gl-hoch*(.1+i%3*.06)*gr); g.lineTo(x+w,gl+30); g.fill(); } }
+    if(lauertHier(m, 'gleis') && dist > 900){ m.erd ??= dist; const ex = b+40-(dist-m.erd)*.24, P = I.er_lauert, w = 30; if(m.er === 1 && ex < b*.8){ m.er = 2; gesehen('gleis'); } if(ex > -60){ g.fillStyle = '#322e5e'; g.beginPath(); g.moveTo(ex-44,gl+20); g.lineTo(ex-22,gl-62); g.lineTo(ex+20,gl-64); g.lineTo(ex+46,gl+20); g.fill(); g.globalAlpha = .95; g.drawImage(P, ex-w/2, gl-62-w*.95, w, w*P.height/P.width); g.globalAlpha = 1; } }
     for(let i=0;i<9;i++){ const x = ((i*151-dist*.4)%(b+160)+b+160)%(b+160)-80, q = 34+i%4*14, f = ['#8fd8ff','#d6b8ff','#9ff0d0'][i%3]; g.globalAlpha = .16; g.fillStyle = f; g.beginPath(); g.arc(x,gl-q*.4,q,0,7); g.fill(); g.globalAlpha = .85; strich(g,'#2c2140',2.4,() => { g.moveTo(x-q*.16,gl+4); g.lineTo(x-q*.16,gl-q*.7); g.lineTo(x,gl-q); g.lineTo(x+q*.16,gl-q*.7); g.lineTo(x+q*.16,gl+4); g.fill(); }); g.globalAlpha = 1; }
     g.fillStyle = '#3a3658'; g.fillRect(-20,gl+10,b+40,hoch); g.fillStyle = '#2e2a4a'; g.fillRect(-20,gl+48,b+40,hoch);
     const lo = dinge.filter(d => d.art === 'luecke'); lo.forEach(d => { g.fillStyle = '#0d0b1e'; g.fillRect(d.x-d.w/2,gl-2,d.w,hoch); });
     const imLoch = x => lo.some(d => Math.abs(x-d.x) < d.w/2); g.lineCap = 'round'; for(let i=-1;i<b/34+2;i++){ const x = i*34-dist%34; if(!imLoch(x)) strich(g,'#6b4a3a',8,() => { g.moveTo(x-5,gl+16); g.lineTo(x+5,gl+6); }); }
     let x0 = -20; [...lo.sort((a,b) => a.x-b.x), {x:b+400, w:0}].forEach(d => { const x1 = d.x-d.w/2; for(const [w,f] of [[9,'#2c2140'],[4.6,'#c0bcd2']]) strich(g,f,w,() => { g.moveTo(x0,gl+3); g.lineTo(Math.min(b+20,x1),gl+3); }); x0 = d.x+d.w/2; });
+    if(schub && !m.aus) strich(g,'#a9e4ff88',3,() => { for(let i=0;i<7;i++){ const q = gl-20-i*hoch*.075, x = (i*97+zeit*1500)%(b+160)-80; g.moveTo(b-x,q); g.lineTo(b-x+70,q); } });
+    dinge.forEach(d => { if(d.art === 'turbo'){ g.globalAlpha = .3+.2*Math.sin(zeit*9); g.fillStyle = '#8dffe8'; g.fillRect(d.x-d.w/2,gl-10,d.w,22); g.globalAlpha = 1; for(let i=0;i<4;i++) for(const [w,f] of [[8,'#2c2140'],[4.4,'#8dffe8']]) strich(g,f,w,() => { const x = d.x-d.w/2+16+i*30; g.moveTo(x,gl-9); g.lineTo(x+12,gl+2); g.lineTo(x,gl+13); }); }
+      if(d.art === 'rampe'){ g.fillStyle = '#a8784f'; strich(g,'#2c2140',4,() => { g.moveTo(d.x-RAMPE,gl+4); g.lineTo(d.x+10,gl-HOCH); g.lineTo(d.x+10,gl+14); g.lineTo(d.x-RAMPE,gl+14); g.closePath(); g.fill(); }); strich(g,'#ffd36a',4,() => { for(const q of [.35,.6,.85]){ const x = d.x-RAMPE+(RAMPE+10)*q, y0 = gl+2-HOCH*q; g.moveTo(x-7,y0+9); g.lineTo(x+4,y0+3); } }); } });
     dinge.forEach(d => { if(d.art === 'splitter') g.drawImage(I.splitter, d.x-13, gl-d.h-14+Math.sin(zeit*5+d.x*.02)*3, 26, 27); if(d.art === 'stein'){ g.fillStyle = '#8f8aa0'; strich(g,'#2c2140',3.4,() => { g.moveTo(d.x-21,gl+2); g.quadraticCurveTo(d.x-20,gl-26,d.x-3,gl-29); g.quadraticCurveTo(d.x+20,gl-26,d.x+21,gl+2); g.closePath(); g.fill(); }); strich(g,'#c4bfd2',3,() => { g.moveTo(d.x-10,gl-18); g.lineTo(d.x-2,gl-22); }); }
       if(d.art === 'balken'){ for(const s of [-1,1]) for(const [w,f] of [[15,'#2c2140'],[9,'#6b4a3a']]) strich(g,f,w,() => { g.moveTo(d.x+s*30,gl-200); g.lineTo(d.x+s*30,gl-56); }); for(const [w,f] of [[25,'#2c2140'],[18,'#a8784f']]) strich(g,f,w,() => { g.moveTo(d.x-38,gl-58); g.lineTo(d.x+38,gl-58); }); strich(g,'#7a5236',2.4,() => { g.moveTo(d.x-26,gl-60); g.lineTo(d.x+22,gl-57); }); } });
     const st2 = duck && !m.aus ? .62 : 1; if(!(heil && Math.floor(zeit*12)%2)){ g.save(); g.translate(cx,gl+4-y); if(m.aus) g.rotate(sturz*5); else g.rotate(Math.max(-.22,Math.min(.22,-vy/2600))); maleFrosch(g,'spring',-27,(-76)*st2,54,50); g.drawImage(I.klore,-34,-42*Math.max(.8,st2),68,46*Math.max(.8,st2)); g.restore(); }
@@ -2510,15 +2701,16 @@ const WB = 7, WH = 8;
 function wandBau(){
   const T = Array.from({length:WB*WH}, () => 1+Math.floor(Math.random()*2)); for(let i=0;i<5;i++){ const x = Math.floor(Math.random()*WB), y = Math.floor(Math.random()*WH); for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]) if(x+a < WB && y+b < WH) T[(y+b)*WB+x+a] = Math.min(3, T[(y+b)*WB+x+a]+1); }
   const D = [], voll = Array(WB*WH).fill(false), lege = (k, w, h) => { for(let i=0;i<60;i++){ const x = Math.floor(Math.random()*(WB-w+1)), y = Math.floor(Math.random()*(WH-h+1)), F = []; for(let a=0;a<w;a++) for(let b=0;b<h;b++) F.push((y+b)*WB+x+a); if(F.some(f => voll[f])) continue; F.forEach(f => voll[f] = true); D.push({k, x, y, w, h, F}); return; } };
+  if(H().gelesen >= FLUSSNOTIZ && !st.fluss.da && (st.fluss.pech >= FLUSSPECH || Math.random() < .25)) lege('spalt',2,3); // zuerst, damit sicher Platz ist
   const knochenFehlt = Object.keys(FOSSIL).some(id => zahlK(id) < 4); if(Math.random() < .7){ const k = losen(fundArt('fossil'), k => FUND[k].w); lege(k, FUND[k].b, FUND[k].h); } if(knochenFehlt && Math.random() < .45) lege('knochen',2,2);
   for(let i=0;i<1+Math.floor(Math.random()*2);i++) lege('splitter',1,1); lege('leuchtmoos',1,1); if(Math.random() < .12) lege('perle',1,1); return {T, D};
 }
 async function spielWand(h){
   const G = H(), W3 = wandBau(), {T, D} = W3, m = await mini(h, "Brittle Wall", "Tap the wall. Scraping is careful, burrowing digs more but causes cracks.", [formName('knob'),...new Set(D.map(d => d.k))], () => { D.splice(0, D.length, ...D.filter(d => d.w*d.h < 2)); T.fill(0); ende("The Wall Is Gone"); }); if(!m) return;
-  const {b,hoch,g,I} = m, unten = 118, z = Math.min((b-14)/WB, (hoch-unten-12)/WH), ox = (b-z*WB)/2, oy = 6, HALT = bonus('knob') ? 38 : 28; let risse = 0, wild = false, zeit = 0, ruettel = 0, fall = 0, brocken = [], hieb = null; const frei = d => d.F.every(f => !T[f]);
+  const wasser = D.some(d => d.k === 'spalt'), {b,hoch,g,I} = m, unten = 118, z = Math.min((b-14)/WB, (hoch-unten-12)/WH), ox = (b-z*WB)/2, oy = 6, HALT = bonus('knob') ? 38 : 28; let risse = 0, wild = false, zeit = 0, ruettel = 0, fall = 0, brocken = [], hieb = null; const frei = d => d.F.every(f => !T[f]);
   const knopf = i => [ox+i*(z*WB+8)/3, hoch-unten+64, (z*WB-16)/3, 46];
-  function ende(titel){ const da = D.filter(frei), M2 = {}; let extra = '', fund = null; da.forEach(d => { if(FUND[d.k] || d.k === 'knochen'){ extra += fundText2(d.k); fund ??= d.k; } else M2[d.k] = (M2[d.k]||0)+1; }); if(M2.splitter) M2.splitter += splitterPlus(); const s = zwischen(6,14); st.staub += s; const L = [...Object.entries(M2).map(([k,n]) => finde(k,n)), `${s} magic dust`]; if(da.length) extra += seitenFund();
-    gewonnen(h, titel, fund || (M2.perle ? 'perle' : M2.splitter ? 'splitter' : M2.leuchtmoos ? 'leuchtmoos' : 'staub'), `You collect: ${reihung(L)}.</p>${extra}<p>${D.length-da.length ? `${mal(D.length-da.length,"find was","finds were")} still in the wall.` : "Nothing was left behind."}`); klang(); }
+  function ende(titel){ const F = st.fluss, offen = D.some(d => d.k === 'spalt' && frei(d)); D.splice(0, D.length, ...D.filter(d => d.k !== 'spalt')); if(offen) F.da = 1; else if(G.gelesen >= FLUSSNOTIZ && !F.da) F.pech = wasser ? FLUSSPECH : F.pech+1; const da = D.filter(frei), M2 = {}; let extra = '', fund = null; da.forEach(d => { if(FUND[d.k] || d.k === 'knochen'){ extra += fundText2(d.k); fund ??= d.k; } else M2[d.k] = (M2[d.k]||0)+1; }); if(M2.splitter) M2.splitter += splitterPlus(); const s = zwischen(6,14); st.staub += s; const L = [...Object.entries(M2).map(([k,n]) => finde(k,n)), `${s} magic dust`]; if(da.length) extra += seitenFund();
+    gewonnen(h, titel, fund || (M2.perle ? 'perle' : M2.splitter ? 'splitter' : M2.leuchtmoos ? 'leuchtmoos' : 'staub'), `You collect: ${reihung(L)}.</p>${extra}<p>${D.length-da.length ? `${mal(D.length-da.length,"find was","finds were")} still in the wall.` : "Nothing was left behind."}${wasser && !offen ? " Behind the wall you can hear rushing water." : ''}`); klang(); }
   const grabe = (x, y, n) => { const f = y*WB+x; if(x < 0 || y < 0 || x >= WB || y >= WH || !T[f]) return; T[f] = Math.max(0, T[f]-n); for(let i=0;i<4;i++) brocken.push({x:ox+(x+.5)*z, y:oy+(y+.5)*z, vx:(Math.random()-.5)*220, vy:-60-Math.random()*140, t:.7}); };
   m.stand = () => ({T, D, frei, get risse(){ return risse; }, HALT, ort:f => ({x:ox+(f%WB+.5)*z, y:oy+(Math.floor(f/WB)+.5)*z}), knopf:i => { const [x,y,w,q] = knopf(i); return {x:x+w/2, y:y+q/2}; }});
   m.ab = p => {
@@ -2647,12 +2839,191 @@ window.vomGeraet = (art, t) => art === 'gesichert' ? spielstand(t ? "File saved.
 window.zurueck = () => { if(dlg.open){ if(imDungeon && !st.team.length) return true; dlg.close(); return true; } if(bild1 === 'mini'){ miniraus(); return true; } if(bauen){ TAT.baufertig(); return true; } return false; }; // Zurück-Taste
 
 /* ---------- Eingaben ---------- */
+/* ---------- Der verborgene Fluss und der ohne Nummer ----------
+   st.fluss.da: 1 Spalt freigelegt, 2 bekannt; nr: gerettete Durchgestrichene als Bits; strich: 1 wächst im Becken (seit Spieltag t), 2 Becken leer, 3 Becken weggeräumt
+   sicht/tag/wo: wie oft, wann zuletzt (+1) und wo er zugesehen hat
+   akt: 0 nichts, 1 er hängt am Haus, 2 geflohen (spur: besuchte Orte), 3 Tür offen, 4 gerettet, Entscheidung offen, 5 lebt bei der Hexe, 6 ist frei */
+const inFluss = () => st.run?.ort === 'fluss', inHalle = () => st.run?.ort === 'halle', amHaus = () => st.run?.ort === 'haus';
+const zahlNr = () => VERLOREN.filter((_,i) => st.fluss.nr >> i & 1).length, erDa = () => st.fluss.akt === 5, erName = () => st.fluss.name || "Dash";
+const blatt = (titel, b, text, knopf="Continue") => `<div class="blatt"><h2>${titel}</h2>${b ? bild(b) : ''}${text}${knopf ? weiterKnopf(knopf) : ''}</div>`;
+const wahl = (a, t, spaeter="Later") => `<div class="reihe"><button class="w" data-a="zu">${spaeter}</button><button class="haupt w" data-a="${a}">${t}</button></div>`;
+function flussGefunden(){
+  st.fluss.da = 2; sichern(); laut('wasser');
+  fenster(blatt("A damp crack", 'spalt', `<p>There is no rock behind the brittle wall. Cold air drifts towards you, and it smells of rain.</p><p>The crack is just wide enough. Behind it <b>a river is rushing</b>, and small lights are moving in the water.</p>${wahl('zumfluss', "Squeeze through")}`, ''), teich);
+}
+// Vom Teich aus wählt man ein Team, aus der Höhle geht es mit dem weiter, was man dabeihat
+function zumFluss(){
+  if(st.fluss.da < 2) return; const los = (hp={}, ladung=0, pack=gepackt()) => { st.run = {ort:'fluss', karte:karteFluss(), e:-1, weg:[], hp, ladung, pack}; sichern(); danach = null; dlg.close(); laut('wasser'); karte(); };
+  if(inTief()) return los(st.run.hp, st.run.ladung, st.run.pack); if(!st.run) teamwahl("To the river", () => los());
+}
+function flussOrt(){ if(!inTief()) return; laut('wasser'); fenster(kopf("The Hidden River") + `<div class="blatt">${bild('flussort')}<p>${zahlNr() < VERLOREN.length ? "Small lights drift in the water. Some of them are swimming against the current." : "The water glows calmly. Ten small lights know you by name."}</p><button class="haupt" data-a="zumfluss">Follow the river</button>${st.fluss.akt === 3 ? "<button class=\"haupt\" data-a=\"halle\">To the open door</button>" : ''}</div>`); }
+function flussPunkt(typ, e){
+  const r = st.run;
+  if(typ === 'kampf') return kaempfe(gruppeFluss(e)); if(typ === 'retten' || typ === 'boss') return kaempfe(typ === 'boss' ? ['hecht'] : gruppeFluss(e), 1);
+  if(typ === 'rast'){ st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); return fenster(blatt("A warm stone", 'k_rast', `<p>The water has worn it smooth. Your team lies down on it and lets its legs dangle. Each frog heals ${rastHeilt()} life.</p>${abdruckSatz()}`), weiterGehen); }
+  const s = zwischen(24,40), f = finde(zufall(['perle','leuchtmoos','splitter']), 2); st.staub += s; laut('gold'); fenster(blatt("Washed ashore", 'k_truhe', `<p>A chest is wedged between two stones. Inside are ${s} magic dust and ${f}.</p>${glueck(.1)}${abdruckSatz()}`, "Pack it"), weiterGehen);
+}
+const abdruckSatz = () => Math.random() < .5 ? "<p>There are tracks in the mud beside it. A shoe on the left. A webbed foot on the right.</p>" : '';
+// Wer als Nächstes gerettet wird: nach der fünften die ohne Nummer, danach die übrigen
+const naechsteQuappe = () => st.fluss.strich ? VERLOREN.findIndex((_,i) => !(st.fluss.nr >> i & 1)) : zahlNr() > 4 ? -2 : VERLOREN.findIndex((_,i) => !(st.fluss.nr >> i & 1)); // -1: alle gerettet
+const quappenBild = i => i === -2 ? 'quappe_strich' : 'quappe_'+(VERLOREN[i] || zufall(VERLOREN)).q;
+const nummer = i => `<s class="nr">No. ${VERLOREN[i].nr}</s>`;
+function flussSieg(s, gluecks, dazu, boss){
+  const F = st.fluss, q = K.quappe, i = q?.wer, ziel = boss ? hechtBlatt : weiterGehen; if(boss){ F.siege++; F.tuer = 1; }
+  if(!q) return fenster(blatt("The water grows calm", 'k_fisch', `<p>The fish vanish into the current. You find ${s} magic dust.</p>${dazu}`), ziel);
+  if(q.herz < 1){ sichern(); laut('plumps'); return fenster(blatt("Gone under", q.b, `<p>The tadpole got a terrible fright and has vanished into the deep. It is not hurt. You will find it again next time.</p><p>The fish leave ${s} magic dust behind.</p>${dazu}${gluecks}`), ziel); }
+  const extra = i === -2 ? 0 : i < 0 ? 20 : 40; st.staub += extra; laut('fund');
+  if(i === -2){
+    F.strich = 1; F.t = HEUTE(); sichern();
+    return fenster(blatt("One without a number", 'quappe_strich', `<p>It was swimming all alone, far away from the others. A small sign still hangs from its tail.</p><p>There is <b>no number</b> on it. Just a thick, black line.</p>`, "Turn the sign over"), () => fenster(blatt("Just a line", 'strichschild', `<p>There is nothing on the back either. As if someone had pressed so hard that the quill broke.</p><p>The witch pockets the sign. She puts the tadpole in her hat, along with a little water. “This one is coming home with me.”</p><p>You also find ${s} magic dust.</p>${dazu}${gluecks}`, "Take it home"), ziel));
+  }
+  if(i < 0){ sichern(); return fenster(blatt("Swam too far again", q.b, `<p>You know this one! It waves its tail and swims back to the others as if nothing had happened.</p><p>You receive ${s+extra} magic dust.</p>${dazu}${gluecks}`), ziel); }
+  F.nr |= 1 << i; const alle = zahlNr() === VERLOREN.length && !F.lohn; if(alle){ F.lohn = 1; st.kristall += 5; st.lager.flussbecken = (st.lager.flussbecken||0)+1; } sichern();
+  fenster(blatt("Rescued!", q.b, `<p>${nummer(i)}</p><p>${VERLOREN[i].t}</p><p>The number appears in one of the reports. It was <b>crossed out</b>. Whoever it was did not throw it away. They hid it here.</p><p>You receive ${s+extra} magic dust. (${zahlNr()} of ${VERLOREN.length} rescued)</p>${dazu}${gluecks}`), !alle ? ziel : () => { klang(); fenster(blatt("All ten", 'flussbecken', "<p>They swim in circles around your feet, all ten of them, and the water becomes so bright that you squeeze your eyes shut.</p><p>When you open them again, <b>five magic crystals</b> are lying in the gravel. And a <b>Glowing River Basin</b> for your pond, so that they can visit you.</p>"), ziel); });
+}
+function hechtBlatt(){
+  const F = st.fluss, erster = F.siege < 2; st.kristall++; st.run = null; besuchPruefen(true); sichern(); laut('knarz');
+  fenster(blatt(erster ? "The end of the river" : "The Old Pike goes under", erster || F.akt > 2 ? F.akt > 2 ? 'flusstuer_auf' : 'flusstuer' : 'hecht', erster ? "<p>The Old Pike drops a <b>magic crystal</b> and sinks back into the reeds. Behind him the river simply ends.</p><p>There is a <b>door</b>. It has no lock and no handle, only a hollow. The hollow is shaped like a crystal.</p><p>You try every crystal you have. None of them fits.</p>" : `<p>He had another <b>magic crystal</b> in his belly. ${F.akt > 2 ? "The door behind him stands open, and nobody closes it." : "The door behind him is still shut."}</p>`, "Back to the pond"), teich);
+}
+/* Das Becken am Ufer: Drei Spieltage lang wächst sie, dann ist sie fort */
+const wuchsTag = () => Math.max(0, Math.min(WACHSTAGE, HEUTE()-st.fluss.t));
+function becken(){
+  const F = st.fluss; if(F.strich === 2){ F.strich = 3; sichern(); laut('plumps'); return fenster(blatt("The basin is empty", 'becken3', "<p>The water is still moving.</p><p>The witch looks into it for a long time. Then she puts the basin away and leaves the garden door open a crack.</p>", "Hm."), teich); }
+  fenster(kopf("The basin") + `<div class="blatt">${bild('becken'+wuchsTag())}<p>${["It swims right at the bottom, where it is darkest. The food is gone every time, though.","It has grown legs. They are rather long legs. Whenever you look away, it looks at you.","It hardly fits inside any more. Last night the water glowed, and the other frogs did not croak."][Math.min(2, wuchsTag())]}</p></div>`, teich);
+}
+/* Er sieht zu, gut versteckt: nur draußen, höchstens einmal je Spieltag und nie zweimal hintereinander am selben Ort. Am Baumstumpf und auf den Gleisen gehört er zur gezeichneten Landschaft */
+const LAUERSTIL = {fels:'right:-24px;top:-3%;rotate:-34deg', dorn:'left:4%;bottom:11%', quelle:'left:35%;top:49%;scale:1 -1', geode:'left:1%;bottom:-3px', wiese:'right:7%;top:1%', wild:'right:13%', tief:'left:17%;top:-7px'}, LAUERORT = [...Object.keys(LAUERSTIL), 'stumpf', 'gleis'];
+const lauerfrei = o => { const F = st.fluss; return LAUERORT.includes(o) && F.strich > 1 && !F.akt && F.sicht < SICHTUNGEN && F.tag !== HEUTE()+1 && LAUERORT.indexOf(o)+1 !== F.wo && !echt; };
+const gesehen = o => { const F = st.fluss; F.sicht++; F.tag = HEUTE()+1; F.wo = LAUERORT.indexOf(o)+1; sichern(); };
+const lauertHier = (m, o) => m.er ??= lauerfrei(o) && Math.random() < .5 ? 1 : 0; // wird einmal je Minispiel ausgewürfelt; 2: war schon zu sehen
+function lauer(sicher){
+  const o = bild1 === 'mini' ? M?.h?.a : bild1 === 'wild' && inTief() ? 'tief' : bild1; if(!LAUERSTIL[o] || !lauerfrei(o) || document.hidden || dlg.open || $('lauer') || !sicher && Math.random() > .3) return;
+  gesehen(o); const n = st.fluss.sicht, w = {geode:26, wild:26+n*2, tief:44+n*2}[o] || 42+n*3, wo = o === 'wiese' ? $('gras').parentElement : $(bild1 === 'mini' ? 'mbox' : bild1), dazu = o === 'wild' ? `;top:${121-w*.8}px` : '';
+  wo.insertAdjacentHTML('beforeend', `<button id="lauer" class="${o}" data-a="lauer" aria-label="Two violet eyes" style="${LAUERSTIL[o]}${dazu};width:${w}px">${bild(o === 'tief' ? 'er_klebt' : 'er_lauert')}</button>`);
+  const X = $('lauer'); setTimeout(() => X.classList.add('weg'), 3400); setTimeout(() => X.remove(), 4400);
+}
+setInterval(lauer, 6000);
+/* Die Nacht, in der er sich verwandelt */
+const verwandlung = () => [['v_altar',"In the middle of the night, someone is sitting on the altar.",'','mond','tief'],['v_augen',"You know those eyes. They have been watching you all along.",'','raune'],['v_bricht',"Something cracks. He grows bigger. And longer. And it does not stop.",'','bruch'],['v_spur',"Wet hands climb up the side of the house.",'','plumps'],['v_laterne',"“You?” says the witch. She still has the sign in her pocket.",'','knarz'],['v_haus',"There is a crystal in his chest. He clings to your house as if it were the only thing that had ever been his.",'','stalker']];
+function hausWache(){ fenster(blatt("He is clinging to your house", 'er_wand', `<p>The house creaks and pulls in its head. Violet light flickers in the windows.</p><p>He has done something to your frogs. Two of them are looking at you, and their eyes are empty.</p>${wahl('hauskampf', "Defend the house", "Not yet")}`, ''), teich); }
+function hausKampf(){
+  if(st.fluss.akt !== 1 || st.run) return; teamwahl("Defend the house", () => {
+    const da = st.frogs.filter(id => !st.team.includes(id)).sort(() => Math.random()-.5), arm = [...da.filter(id => FROSCH[id].sel === "rare" || FROSCH[id].nur), ...da].slice(0,2).map(id => gebannt(mitK(id,'a'), st.baum));
+    st.run = {ort:'haus', hp:{}, ladung:0, pack:gepackt()}; sichern(); danach = null; dlg.close(); kaempfe(arm.length > 1 ? [arm[0],'stalker',arm[1]] : [...arm,'stalker']);
+  });
+}
+function hausSieg(s, gluecks){
+  const F = st.fluss, frei = K.u.filter(x => x.bann); F.akt = 2; F.spur = 0; st.kristall += 3; st.run = null; besuchPruefen(true); sichern(); laut('weg');
+  fenster(blatt("He lets go", 'er_muede', `<p>He falls off the house, lies there for a moment and looks at you all. Then he runs. Not to the forest. <b>Down below.</b></p>${frei.length ? `<p>The eyes of ${reihung(frei.map(x => x.n))} are clear again. By the time they are home, nobody remembers what happened.</p>` : ''}<p>Three <b>magic crystals</b> are stuck in the floorboards, along with ${s} magic dust.</p>${gluecks}<p>A <b>wet trail</b> leads through the garden.</p>${wahl('spur', "Follow the trail")}`, ''), teich);
+}
+/* Die Spur: fünf stille Orte, an jedem tippt man die Abdrücke nacheinander an. Der Ort wird gespeichert */
+const SPUR = [[6,"Through the Wilds","The prints are still wet. Everything is quiet, even the crickets."],[7,"Down the hole","He did not climb. He jumped."],[7,"Through the Crystal Cave","The crystals he passed have gone dark."],[11,"Along the river","The tadpoles are all swimming the same way. They are showing you where to go."],[11,"To the very end","The steps get shorter here. He was walking, not running any more."]], SCHRITT = [[24,86],[42,74],[27,61],[47,49],[33,37],[52,27]];
+let tritt = 0;
+function spur(){ if(st.fluss.akt !== 2 || st.run) return; danach = null; if(dlg.open) dlg.close(); if(st.fluss.spur >= SPUR.length) return offeneTuer(); tritt = 0; zeige('spur'); Musik.ort('tief'); malSpur(); }
+function malSpur(){
+  const [n, titel, text] = SPUR[st.fluss.spur], um = st.fluss.spur % 2; $('spurtitel').textContent = titel; $('spurtext').textContent = text; $('spurbild').style.backgroundImage = `url("${szene(n)}")`;
+  $('spurbild').innerHTML = SCHRITT.slice(0, tritt+1).map(([x,y],i) => `<button class="${i < tritt ? 'war' : ''}" data-a="tritt" data-id="${i}" ${i < tritt ? 'disabled' : ''} aria-label="Wet print" style="left:${um ? 88-x : x}%;top:${y}%;--s:${1.15-i*.11};--w:${(i%2 ? 24 : -14)*(um ? -1 : 1)}deg">${bild('abdruck')}</button>`).join('');
+}
+function trittAuf(i){ if(bild1 !== 'spur' || +i !== tritt) return; laut('plumps'); if(++tritt < SCHRITT.length) return malSpur(); st.fluss.spur++; sichern(); spur(); }
+function offeneTuer(){
+  const F = st.fluss; F.akt = 3; F.ankh = 1; sichern(); laut('knarz');
+  fenster(blatt("He left it open", 'flusstuer_auf', "<p>The door at the end of the river stands open. In the hollow sits the crystal from his chest. He <b>took it out himself</b>.</p><p>You pull it out. The door does not move.</p>", "Pocket the crystal"), () => { laut('raune'); fenster(blatt("The Ankh Crystal", 'ankhkristall', `<p>It is warm. Far below, much deeper than the river, a voice says:</p><p><b>“Leave it open.”</b></p><p>Then you hear a splash. A big one. And after that, someone holding on.</p>${wahl('halle', "Go inside")}`, ''), teich); });
+}
+/* Hinter der Tür: Er klammert sich an einen Felsen, und dein Team hält drei Runden lang die Riesenfische fern */
+function zurHalle(){ if(st.fluss.akt !== 3 || st.run && !inTief()) return; const los = r => { st.run = {ort:'halle', welle:0, er:ERLEBEN, hp:r.hp || {}, ladung:r.ladung || 0, pack:r.pack || gepackt()}; sichern(); halleWeiter(); }; st.run ? los(st.run) : teamwahl("Through the door", () => los({})); }
+function halleWeiter(){
+  const w = st.run.welle, da = [["The Flooded Hall",'rwels',"<p>Behind the door the water reaches up to the ceiling. A rock juts out in the middle, and he is clinging to it. He is hurt.</p><p>Something <b>gigantic</b> is circling. Next to these fish, even he looks small.</p><p>When he recognizes you, he flinches. Then he looks at the water. Then back at you.</p>"],["It is getting tight",'raal',"<p>The catfish is gone. He looks at your frogs as if he could not count how many there are.</p><p>Something long and smooth winds itself around the rock.</p>"],["The oldest of them all",'uralt',"<p>The water goes still. An eye opens below you. It is bigger than the door.</p><p>He stands up on his hind legs. This time he stands <b>in front of</b> your frogs.</p>"]][w];
+  laut(da[1]); fenster(blatt(da[0], w === 2 ? 'uralt' : 'er_fels', `${da[2]}${w ? '' : "<p>Protect him. Everything that helps your team helps him too.</p>"}${wahl('hallekampf', "Protect him!", "Retreat")}`, ''), () => { st.run = null; sichern(); teich(); });
+}
+function halleKampf(){ if(!inHalle()) return; danach = null; dlg.close(); kaempfe(HALLE[st.run.welle]); }
+function halleSieg(s, gluecks){
+  const r = st.run, F = st.fluss; r.er = Math.min(ERLEBEN, K.u.find(x => x.gast).hp+35); st.team.forEach(id => r.hp[id] = Math.min(hpMax(id), hpVon(id)+rastHeilt())); r.welle++;
+  if(r.welle < HALLE.length){ sichern(); return fenster(blatt("A moment of rest", 'er_fels', `<p>${["The catfish turns away and takes the current with it. Your frogs and he gasp for air.","The eel slides off the rock and disappears. He rubs his ribs and shifts aside a little to make room for your frogs."][r.welle-1]}</p><p>You fish ${s} magic dust out of the water.</p>${gluecks}`), halleWeiter); }
+  F.akt = 4; st.kristall += 5; st.run = null; besuchPruefen(true); sichern(); entscheidungsFilm();
+}
+/* Die Entscheidung. Sie lässt sich nicht wegklicken, und wer das Spiel vorher schließt, bekommt sie beim nächsten Mal wieder */
+const entscheidungsFilm = () => zeigFilm([['e_tiefe',"The eye closes. Something very old sinks back into the deep.",'','uralt','tief'],['e_finger',"His fingers are still holding on to the rock. They are trembling.",'','plumps'],['e_froesche',"Your frogs sit down beside him. Nobody says a word.",'','gesang'],['e_beugt',"Then he bends down. He could simply swallow you.",'','knarz'],['e_augen',"The evil glow runs out of his eyes. The violet stays. It has always been his own.",'','wasser','mond']], entscheidung);
+function entscheidung(){
+  fenster(`<h2 class="mitte">An old sign</h2><img class="stube" src="${comicUri('e_schild')}" alt="The witch holds a sign with a thick line on it"><p>The witch takes the small sign out of her pocket. No number. Just a line.</p><p>“You belong to nobody,” she tells him. “Not you. Not any of you.” He looks at her. He waits.</p><div class="reihe"><button class="haupt w" data-a="entscheide" data-id="5">Come home with us</button><button class="haupt w" data-a="entscheide" data-id="6">You are free</button></div>`, entscheidung);
+}
+function entscheide(a){
+  const F = st.fluss; if(F.akt !== 4) return; F.akt = +a === 5 ? 5 : 6; sichern(); danach = null; dlg.close();
+  if(erDa()) return zeigFilm([['e_kopf',"He lays his head down beside her hand, very carefully. He does not know how this works. She shows him.",'','mond','ende'],['e_name',"She wipes the line off the sign. Now there is room for a name.",'','licht']], () => { teich(); erNamen(() => zeigFilm([['e_ritt',`“${erName()},” says the witch. Then the sun comes up.`,'','lohn','tag']], () => { teich(); notiz(`${erName()} curls up around the witch’s house and falls asleep at once.`); })); });
+  zeigFilm([['e_wurf',"The sign flies far out and goes under. Nobody will ever hang it around anyone’s neck again.",'','plumps','mond'],['e_winkt',"On the shore he turns around one more time.",'','gesang','tag']], () => { F.gabe = HEUTE()+1; sichern(); teich(); notiz("There is now a small shelter on the shore. In case he ever comes to visit."); });
+}
+function erNamen(weiter){ // weiter: nach der Rettung folgt noch ein Bild
+  const neu = typeof weiter === 'function'; fenster(`<div class="blatt"><h2>${neu ? "What is your name?" : "A New Name"}</h2>${bild('er_wach')}<p>${neu ? "He tilts his head. He has never thought about it before." : "He answers to any name, as long as you say it kindly."}</p><input id="tiername" maxlength="14" value="${neu ? '' : erName()}" placeholder="Dash" aria-label="Name"><button class="haupt" data-a="zu">That is his name</button></div>`, () => { st.fluss.name = tierName($('tiername')?.value) || erName(); sichern(); laut('brumm'); neu ? weiter() : (teich(), reittier()); });
+}
+/* Zu Hause: Er schläft um das Hexenhaus gerollt, nachts in seiner Hütte, und trottet hinterher, wenn das Haus spazieren geht */
+let erUnterwegs = false, erKette = Promise.resolve();
+const HUTTENORT = .015, erImHaus = () => st.fluss.hutte > 0 && nacht(), erPlatz = () => erImHaus() ? HUTTENORT*app.clientWidth-8 : hausOrt*app.clientWidth-16;
+const erBild = (n, zusatz='') => { const E = $('reit'); E.dataset.bild = n; E.innerHTML = bild(n)+zusatz; };
+function erZeigen(){
+  const F = st.fluss, B = $('becken'), U = $('hutte'), E = $('reit'), Kl = $('klammer'); if(F.strich === 1 && wuchsTag() >= WACHSTAGE){ F.strich = 2; sichern(); }
+  B.hidden = F.strich !== 1 && F.strich !== 2; if(!B.hidden){ B.innerHTML = bild('becken'+wuchsTag()); B.setAttribute('aria-label', "Basin on the shore"); }
+  Kl.hidden = F.akt !== 1; if(!Kl.hidden) Kl.innerHTML = bild('er_wand'); $('haus').classList.toggle('befallen', F.akt === 1);
+  U.hidden = !(erDa() && F.hutte || F.akt === 6); if(!U.hidden){ U.innerHTML = bild(erDa() ? 'hutte'+F.hutte : 'unterschlupf')+(erDa() && nacht() && !erUnterwegs ? '<i>z z z</i>' : ''); U.setAttribute('aria-label', erDa() ? "His hut" : "A small shelter"); }
+  if(erUnterwegs) return; const da = F.akt === 6 && F.gabe !== HEUTE()+1 && HEUTE()%2 < 1 && !nacht(); E.hidden = !(F.akt === 2 || erDa() && !erImHaus() || da); E.className = F.akt === 2 ? 'spur' : erDa() ? '' : 'gast'; if(E.hidden) return;
+  E.style.transition = 'none'; if(F.akt === 2){ erBild('abdruck'); E.style.left = '40%'; E.setAttribute('aria-label', "A wet trail"); }
+  else if(erDa()){ erBild('er_schlaf','<i>z z z</i>'); E.style.left = erPlatz()+'px'; E.setAttribute('aria-label', `${erName()} is sleeping by the house`); }
+  else { erBild('er_wach'); E.style.left = '2%'; E.setAttribute('aria-label', "He is visiting"); }
+}
+async function erGeht(ziel, ms, n){ const E = $('reit'), von = parseFloat(E.style.left) || 0; erBild(n); E.classList.add('geht'); E.classList.toggle('rechts', ziel > von); E.style.transition = `left ${ms}ms linear`; void E.offsetWidth; E.style.left = ziel+'px'; await warte(ms); E.classList.remove('geht'); }
+// Steht das Haus auf, wacht er auf, gähnt und kommt langsam nach. Aufgeholt wird erst, wenn es sich wieder setzt
+function erFolgt(px){
+  if(!erDa()) return; if(!erUnterwegs){ erUnterwegs = true; const E = $('reit'); E.style.transition = 'none'; E.style.left = erPlatz()+'px'; E.hidden = false; E.classList.remove('rechts'); erBild('er_muede'); erKette = warte(1500); }
+  erKette = erKette.then(() => warte(700)).then(() => erGeht(px-16, Math.max(1300, Math.abs(px-16-(parseFloat($('reit').style.left) || 0))*36), 'er_muede'));
+}
+const erSchlaeft = () => { if(erUnterwegs) erKette = erKette.then(async () => { if(erImHaus()) await erGeht(erPlatz(), Math.max(1300, Math.abs(erPlatz()-(parseFloat($('reit').style.left) || 0))*36), 'er_muede'); await warte(900); erUnterwegs = false; $('reit').classList.remove('rechts'); if(bild1 === 'teich') erZeigen(); }); };
+async function ausritt(ziel){ // er holt die Hexe ab, trägt sie ein Stück und legt sich wieder hin
+  const X = $('hexenbild'), E = $('reit'), w = app.clientWidth; erUnterwegs = true; erBild('er_wach'); await warte(700);
+  await erGeht(hexeOrt*w-26, Math.max(900, Math.abs(hexeOrt*w-26-parseFloat(E.style.left))*20), 'er_lauf'); X.style.visibility = 'hidden'; E.classList.add('ritt'); laut('brumm');
+  const ms = Math.max(1200, Math.abs(ziel-hexeOrt)*w*19), L = ziel < hexeOrt; hexeOrt = ziel; tierLauf(ms, L); await erGeht(ziel*w-26, ms, 'ritt');
+  X.style.transition = 'none'; X.style.left = ziel*100+'%'; X.classList.toggle('links', L); X.style.visibility = ''; $('tier')?.classList.remove('geht'); E.classList.remove('ritt'); await erGeht(erPlatz(), Math.max(900, Math.abs(erPlatz()-parseFloat(E.style.left))*26), 'er_lauf');
+  erUnterwegs = false; E.classList.remove('rechts'); if(bild1 === 'teich') erZeigen();
+}
+function erTippen(){
+  const F = st.fluss; if(F.akt === 1) return hausWache(); if(F.akt === 2) return st.run ? notiz("A wet trail. Come home from your outing first.") : fenster(blatt("A wet trail", 'abdruck', `<p>Long fingers, spread wide. They lead through the garden and into the Wilds.</p>${wahl('spur', "Follow the trail")}`, ''), teich);
+  if(erDa()){ laut('brumm'); herzen($('reit')); return reittier(); }
+  if(F.akt === 6){ const f = finde(zufall(['perle','leuchtmoos','splitter','quell']), zwischen(2,4)); F.gabe = HEUTE()+1; sichern(); laut('fund'); fenster(blatt("He is visiting", 'er_wach', `<p>He sits on the shore and pretends to be here by chance. At your feet lies: ${f}.</p><p>Then he looks over at the witch’s house. For quite a long time.</p>${wahl('mitkommen', "Would you like to stay?", "See you soon!")}`, ''), teich); }
+}
+function mitkommen(){ const F = st.fluss; if(F.akt !== 6) return; F.akt = 5; sichern(); danach = null; dlg.close(); teich(); erNamen(() => { klang(); teich(); notiz(`${erName()} curls up around the witch’s house. He was only waiting for you to ask.`); }); }
+const hutteTippen = () => erDa() ? hutte() : fenster(kopf("A small shelter") + `<div class="blatt">${bild('unterschlupf')}<p>The grass inside is pressed flat. Someone sleeps here sometimes.</p><p>He drops by now and then during the day.</p></div>`, teich);
+const SATTELWARE = {rot:{n:"Red Saddle"}, moos:{n:"Moss Saddle", s:150, z:{leuchtmoos:4}}, nacht:{n:"Night Saddle", s:300, z:{faden:4}}};
+const kosten = W => [W.b && mal(W.b,"plank","planks"), W.s && `${W.s} magic dust`, ...Object.entries(W.z || {}).map(([k,n]) => menge(k,n))].filter(Boolean).join(', '), leistbar = W => st.bretter >= (W.b||0) && zuchtReicht({s:W.s||0, z:W.z||{}}), zahleW = W => { st.bretter -= W.b||0; st.staub -= W.s||0; for(const z in W.z) st.ing[z] -= W.z[z]; };
+function reittier(text=''){
+  const F = st.fluss; if(!erDa()) return; fenster(kopf(erName()) + `<div class="blatt">${bild('ritt')}<p role="status">${text || zufall(["He sleeps a lot. He has some catching up to do.","When the house goes for a walk, he wakes up and trots along behind.","He does not like small fish. Or big ones.","Sometimes the frogs sit on his back. Then he keeps very still."])}</p><p>He does not fight. But he can <b>climb</b>: once per outing he takes you to a place on the map that no path leads to.</p></div>
+  <h3>Saddle</h3><div class="drei moebel">${Object.entries(SATTELWARE).map(([k,W]) => { const da = F.sattel.includes(k); return `<button data-a="sattel" data-id="${k}" aria-pressed="${F.sitzt === k}" ${da || leistbar(W) ? '' : 'disabled'}>${W.n}<small>${da ? F.sitzt === k ? "wearing it" : "put it on" : kosten(W)}</small></button>`; }).join('')}</div><p class="reihe"><button class="haupt" data-a="hutte">${F.hutte ? "His hut" : "Build a hut"}</button><button data-a="ername">Rename</button></p>`, teich);
+}
+function sattel(k){ const F = st.fluss, W = SATTELWARE[k]; if(!W || !erDa()) return; const neu = !F.sattel.includes(k); if(neu){ if(!leistbar(W)) return; zahleW(W); F.sattel.push(k); laut('stich'); } F.sitzt = k; sattelAn(); sichern(); reittier(neu ? "He turns around once to get a look at it." : ''); }
+function sattelAn(){ sattelFarbe = st.fluss.sitzt; delete uri.ritt; delete uri.er_lauf; }
+const hatMoebel = k => MOEBELWARE[k].b === undefined ? k !== 'schloss' || st.fluss.lohn > 0 : st.fluss.hab.includes(k);
+function hutte(text=''){
+  const F = st.fluss, n = F.hutte, N = HUTTE[n+1]; if(!erDa()) return;
+  fenster(kopf(n ? HUTTE[n].n : "A hut for "+erName()) + (n ? `<img class="stube" src="${raumUri(n, F.moebel, nacht())}" alt="The inside of his hut">` : `<div class="blatt">${bild('hutte1')}</div>`) + `<p role="status">${text || (n ? nacht() ? "He is asleep. Only his feet are running a little." : "He shows you everything. Twice." : "So far he has been sleeping next to the witch’s house. He has never had a roof of his own.")}</p>
+  ${N ? `<button class="${leistbar(N) ? 'haupt' : ''}" data-a="hutteplus" ${leistbar(N) ? '' : 'disabled'}>${n ? "Extend" : "Build"}: ${N.n}<small>${kosten(N)}</small></button>` : ''}
+  ${n ? Object.entries(MOEBELPLATZ).map(([p,t]) => `<h3>${t}</h3><div class="drei moebel bilder">${Object.entries(MOEBELWARE).filter(([,W]) => W.p === p).map(([k,W]) => { const da = hatMoebel(k), an = F.moebel[p] === k; return `<button data-a="moebel" data-id="${k}" aria-pressed="${an}" ${da || W.b !== undefined && leistbar(W) ? '' : 'disabled'}><img src="${moebelUri(p,k)}" alt="">${W.n}<small>${da ? an ? "put away" : "set up" : W.b === undefined ? "still missing" : kosten(W)}</small></button>`; }).join('')}</div>`).join('') : ''}<p><button data-a="reittier">To ${erName()}</button></p>`, teich);
+}
+function huttePlus(){ const F = st.fluss, N = HUTTE[F.hutte+1]; if(!erDa() || !N || !leistbar(N)) return; zahleW(N); F.hutte++; sichern(); laut('ast'); setTimeout(klang, 300); hutte(['',"He lies down in it straight away. Four posts and a roof, and all of it belongs to him.","He knocks on the wall. It knocks back, that is how thick it is.","Now he has windows. He looks out, goes out and looks in."][F.hutte]); }
+function moebel(k){ const F = st.fluss, W = MOEBELWARE[k], y = dlg.scrollTop; if(!W || !erDa() || !F.hutte) return; if(!hatMoebel(k)){ if(W.b === undefined || !leistbar(W)) return; zahleW(W); F.hab.push(k); laut('ast'); } else laut('blatt'); if(F.moebel[W.p] === k) delete F.moebel[W.p]; else F.moebel[W.p] = k; sichern(); hutte(); dlg.scrollTop = y; }
+// Klettern: einmal je Ausflug sind auf der nächsten Etappe alle Orte offen
+const klettert = r => r.klett === 1, kannKlettern = r => erDa() && !r.klett && r.e >= 0 && r.karte[r.e+1]?.some((_,i) => !verbunden(r.karte, r.e, r.weg[r.e], i));
+function klettern(){ const r = st.run; if(!r?.karte || !kannKlettern(r)) return; r.klett = 1; sichern(); laut('brumm'); karte(); }
+/* Die Verlorenen: wer aus dem Fluss gerettet wurde */
+function verlorene(i){
+  const F = st.fluss; if(i !== undefined && F.nr >> i & 1) return fenster(kopf("Rescued") + `<div class="blatt">${bild('quappe_'+VERLOREN[i].q)}<p>${nummer(+i)}</p><p>${VERLOREN[i].t}</p></div><button data-a="verlorene">Back</button>`, bild1 === 'teich' ? teich : null);
+  const er = F.strich > 1 ? `<div class="einer">${F.akt < 4 ? "<span class=\"schlitze\" role=\"img\" aria-label=\"Two violet slits\"><i></i><i></i></span>" : bild('er_wach')}<p>${F.akt < 4 ? '' : erDa() ? `${erName()} has a name now.` : "He is free."}</p></div>` : '';
+  fenster(kopf("The Lost Ones") + `<p>${zahlNr()} of ${VERLOREN.length} rescued from the river.</p><div class="buch">${VERLOREN.map((V,j) => F.nr >> j & 1 ? `<button data-a="verlorene" data-id="${j}">${bild('quappe_'+V.q)}${nummer(j)}</button>` : `<button class="neu" disabled>${bild('quappe_'+V.q)}Unknown</button>`).join('')}</div>${er}${F.ankh ? `<p class="fund">${bild('ankhkristall')} The Ankh Crystal. It is still warm. At night the witch puts it under her pillow and does not know why.</p>` : ''}<button data-a="buch">Back to the bestiary</button>`, bild1 === 'teich' ? teich : null);
+}
+
 const TAT = {baum:() => { if(H().samen === 1) return pflanze(); if(H().samen < 3) return notiz("A little seedling. Tomorrow there will be more to see."); knospe = null; hexenbaum(); }, knospe(z){ const [a,i] = z.split(':'); knospe = [a,+i]; const y = dlg.scrollTop; hexenbaum(); dlg.scrollTop = y; }, wachse, skill,
  
   sprache(l){ if(l === window.SPRACHE) return; if(gestartet) sichern(); try { localStorage.setItem('froschteich-sprache', l); } catch {} location.reload(); },
   stumm(k){ stumm[k] = !stumm[k]; try { localStorage.setItem('froschteich-stumm', JSON.stringify(stumm)); } catch {} if(k === 'musik') Musik.stumm(stumm.musik); else klang(); haus(); },
   start(){ gestartet = true; gesichert = abdruck(); besuchPruefen(); if(st.tut < 3) return tutorial(); if(st.run) weiterreisen(); else teich();
-    if(st.neuigkeit === 18){ delete st.neuigkeit; sichern(); fenster(`<div class="blatt"><h2>News at the Pond</h2>${bild('schwfeder')}<p>Something was stolen from the <b>magpie</b>. If she likes you, she will tell you about it.</p><p>${st.moor.blicke ? "A path has opened in the <b>Misty Moor</b> that leads much deeper. Something is clattering down there." : "People say that beyond the Misty Moor lies an even <b>deeper moor</b>. The way opens once the blood-red portal is closed."}</p><p>And the game now speaks <b>German and English</b>. You can switch on the title screen and in the witch’s house.</p><button class="haupt" data-a="zu">Lovely!</button></div>`, teich); }
+    if(st.neuigkeit === 20){ delete st.neuigkeit; sichern(); fenster(`<div class="blatt"><h2>News at the Pond</h2>${bild('spalt')}<p>Deep below the Wilds, <b>something is rushing</b>. ${st.hoehle.gelesen >= FLUSSNOTIZ ? "Keep an eye on the brittle walls in the Crystal Cave. One of them is damp." : `Those who know enough of the old notes know where to dig. ${st.filin ? "Professor Filin deciphers them at night." : ''}`}</p><p>Some things were crossed out so that nobody would find them.</p><button class="haupt" data-a="zu">Lovely!</button></div>`, teich); }
+    else if(st.neuigkeit === 19){ st.neuigkeit = 20; sichern(); fenster(`<div class="blatt"><h2>News at the Pond</h2>${bild('froschfigur')}<p>Tree stumps sometimes hold a <b>Carving Block</b>. Carve it into figurines that bring luck for a while.</p><p><b>Fences</b> now stand on the edges of tiles, and you can turn decorations in <b>four directions</b>. Pets can wear up to <b>three costume pieces</b> at once.</p><p>There are <b>ramps</b> on the old tracks, and <b>bouncy mushrooms</b> grow on the tree stumps. And in a fight, the <b>Effects</b> button explains what is active.</p><button class="haupt" data-a="zu">Lovely!</button></div>`, () => TAT.start()); }
+    else if(st.neuigkeit === 18){ st.neuigkeit = 19; sichern(); fenster(`<div class="blatt"><h2>News at the Pond</h2>${bild('schwfeder')}<p>Something was stolen from the <b>magpie</b>. If she likes you, she will tell you about it.</p><p>${st.moor.blicke ? "A path has opened in the <b>Misty Moor</b> that leads much deeper. Something is clattering down there." : "People say that beyond the Misty Moor lies an even <b>deeper moor</b>. The way opens once the blood-red portal is closed."}</p><p>And the game now speaks <b>German and English</b>. You can switch on the title screen and in the witch’s house.</p><button class="haupt" data-a="zu">Lovely!</button></div>`, () => TAT.start()); }
     else if(st.neuigkeit === 17){ st.neuigkeit = 18; sichern(); fenster(`<div class="blatt"><h2>News at the Pond</h2>${bild('kristall')}<p>At last, something to do for your <b>magic crystals</b>:</p><p>The <b>witch’s tree</b> has grown. Every branch has new buds, and at the very top there is a branch for your home.</p><p>At the altar you can build <b>more breeding pools</b>. If you add crystals to a batch of spawn, the right pair is sure to bring forth a bred frog.</p><p>And you now knead the <b>cave bait</b> yourself.</p><button class="haupt" data-a="zu">Lovely!</button></div>`, () => TAT.start()); }
     else if(st.neuigkeit === 16){ st.neuigkeit = 17; sichern(); fenster(`<div class="blatt"><h2>News at the Pond</h2><img src="${tierBild('katze')}" alt=""><p>Things are getting cosy: the <b>workshop</b> has lots of new decorations, now sorted by theme. Some themes only open up as the story goes on.</p><p>You can grow herbs in <b>raised beds</b>. Plant two different ones together and something new will grow.</p><p>Three <b>pets</b> are looking for a home. Look around the witch’s house in the evening, keep your eyes open in the Wilds, and put up something that glitters.</p>${istDezember() ? "<p>Until 31 December there are also <b>Christmas decorations</b> in the workshop and at the magpie’s.</p>" : ''}<p>And every thirteenth night the moon turns … well, you’ll see.</p><button class="haupt" data-a="zu">Lovely!</button></div>`, () => TAT.start()); }
     else if(st.neuigkeit === 15){ st.neuigkeit = 16; sichern(); fenster(`<div class="blatt"><h2>News at the Pond</h2>${bild('buch15')}<p><b>Breeding:</b> two different species now always have offspring. It strengthens one of the two species, and you can see their breeding level in the bestiary. There are also said to be <b>new rare crosses</b>.</p><p><b>Cauldron:</b> you can upgrade it and brew several potions at once.</p><p><b>Bones</b> have found a buyer lately, someone who is only awake at night.</p><p>${st.moor.blicke ? "And a cloaked stranger has been seen in the <b>Wilds</b>. He seems to be waiting for you." : "Rumour has it that something glows deep beneath the Wilds. Only those who have defeated the Thousand-Gaze know the way."}</p>${st.hoehle.samen ? '' : "<p>The <b>witch’s tree</b> now has to be planted first. Nobody has found the seed for it yet.</p>"}<button class="haupt" data-a="zu">Lovely!</button></div>`, () => TAT.start()); }
@@ -2673,9 +3044,14 @@ const TAT = {baum:() => { if(H().samen === 1) return pflanze(); if(H().samen < 3
   },
   beet:beetTippen, saat:saatWahl, pflanzen, giessen, kraeuterbuch:() => kraeuterbuch(), werkkat:f => werkstatt('', f), baukat(f){ bauKat = f; werkzeug = null; schale(); }, tier:tierTippen, gast:gastTippen, aufnehmen, taufe, tiere:() => tiere(), begleite, tierschrank:a => tierSchrank(a), kostuem, teleskop:() => teleskop(), schnuppen, sternbuch:() => sternbuch(), linie,
   comicweiter:() => film ? filmWeiter() : comicWeiter(), tutweg:() => film ? filmWeiter(true) : tutWeg(), probe:() => probe(), probeende:() => probeEnde(),
-  zu(){ dlg.close(); }, bauen(){ bauen = true; teich(); }, baufertig(){ bauen = false; werkzeug = gewaehlt = null; teich(); },
+  zumfluss:zumFluss, flussort:flussOrt, becken, lauer(){ $('lauer')?.remove(); }, hauskampf:hausKampf, spur, zumteich:() => teich(), tritt:trittAuf, halle:zurHalle, hallekampf:halleKampf, entscheide, er:erTippen, mitkommen, huttetippen:hutteTippen, reittier:() => reittier(), sattel, ername:() => erNamen(), hutte:() => hutte(), hutteplus:huttePlus, moebel, klettern, verlorene,
+  buff(i){ const x = wirktGerade()[i]; if(x) notiz(x[2]); },
+  zu(){ dlg.close(); }, bauen(){ bauen = true; teich(); }, baufertig(){ bauen = false; werkzeug = gewaehlt = zaunWahl = null; teich(); },
   raster(){ st.raster = !st.raster; sichern(); teich(); }, nimm(id){ werkzeug = werkzeug === id ? null : id; gewaehlt = null; teich(); }, feld(i){ baue(+i); },
-  spiegeln(){ const d = st.put.find(x => x.c === gewaehlt); if(d){ d.s = d.s ? 0 : 1; sichern(); teich(); } },
+  schnitzbank, schnitze, werkstatt:() => werkstatt(), effekte, wirkbuch,
+  spiegeln(){ const d = st.put.find(x => x.c === gewaehlt), z = zaunWahl;
+    if(z){ const ring = [0,3,2,1], i = ring.indexOf(z.r), r = [1,2,3].map(n => ring[(i+n)%4]).find(r => !zaunAn(z.c, r)); if(r === undefined) return; z.r = r; } else if(d) d.s = weiter(d); else return;
+    sichern(); teich(); },
   einpacken,
   spielstand:() => spielstand(), standkopieren, standdatei(){ Geraet.speichereDatei(alsCode()); }, standoeffnen(){ Geraet.oeffneDatei(); }, standlesen(){ standFragen(ausCode($('standcode').value)); }, standladen, standalt,
   haus, museum, exponat, berichte, vorlegen, entziffern, fremderflieht:fremderFlieht, hinunter, hinauf, treffen, tor, torkampf, wildziel, rahmen, werkstatt, zimmere, hind:c => raeumeAuf(+c), hinein, wartet, zumaltar:() => gleite(0), miniraus, miniskip, sym:i => M?.sym?.(+i), wspaeter(){ W.fertig = true; teich(); },

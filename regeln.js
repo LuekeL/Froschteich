@@ -8,7 +8,7 @@ const FROSCH = {
   unke:    {n:'Rotbauchunke', h:'w', l:30, k:4, t:4, sel:'häufig', a:'Warnbauch', at:'Halbiert den Gegnerschaden bis zu ihrem nächsten Zug', as:'Halbiert den Gegnerschaden, Angreifer verletzen sich um 2', b:'Giftspur', bt:'2 Schaden, dann 3 Runden lang je 4 Giftschaden',
     mut:'Die Flecken auf ihrem Bauch glimmen wie Glut.', art:'mürrisch', eig:'Schlägt mit 25 % Chance zurück (3 Schaden)', eig6:'Schlägt mit 50 % Chance zurück (3 Schaden)', txt:'Zeigt bei Gefahr ihren leuchtend gefärbten Bauch.', txt2:'Ihre Pupillen sind herzförmig.', spur:'Die Glut in ihren Flecken wird heller, je tiefer das Wasser ist, aus dem du sie schöpfst.', wo:'Folgt fast jedem Köder.'},
   see:     {n:'Seefrosch', h:'w', l:28, k:5, t:5, sel:'häufig', a:'Wuchtsprung', at:'Angriff mit doppeltem Schaden', as:'Angriff mit zweieinhalbfachem Schaden', b:'Schlammwelle', bt:'Alle Gegner machen in ihren nächsten 3 Zügen 2 Schaden weniger',
-    mut:'Kleine Kristalle sitzen zwischen seinen Warzen.', art:'verfressen', eig:'Heilt sich doppelt, wenn er Beute frisst', eig6:'Heilt sich dreifach, wenn er Beute frisst', txt:'Der größte heimische Wasserfrosch.', txt2:'Sein Ruf klingt wie ein keckerndes Lachen.', spur:'Seine Kristalle summen leise, sobald du sie nebeneinanderhältst. Irgendwo muss es einen größeren geben.', wo:'Kommt als Besucher an den Teich oder folgt einem Köder.'},
+    mut:'Schnecken und Muscheln ziehen freiwillig bei ihm ein.', art:'verfressen', eig:'Heilt sich doppelt, wenn er Beute frisst', eig6:'Heilt sich dreifach, wenn er Beute frisst', txt:'Der größte heimische Wasserfrosch.', txt2:'Sein Ruf klingt wie ein keckerndes Lachen.', spur:'Seine Kristalle summen leise, sobald du sie nebeneinanderhältst. Irgendwo muss es einen größeren geben.', wo:'Kommt als Besucher an den Teich oder folgt einem Köder.'},
   gras:    {n:'Grasfrosch', h:'f', l:26, k:5, t:5, sel:'häufig', a:'Winterruhe', at:'Heilt sich selbst um 12 Leben', as:'Heilt sich selbst um 18 Leben', b:'Pilzsporen', bt:'Heilt den schwächsten Frosch um 12 Leben',
     mut:'Auf seinem Rücken wachsen winzige Pilze.', art:'verschlafen', eig:'Erholt sich am Altar doppelt so schnell', eig6:'Erholt sich am Altar viermal so schnell', txt:'Überwintert im Gewässer oder in Erdhöhlen an Land.', txt2:'Er laicht sehr früh im Jahr, in Ballen aus Hunderten Eiern.', spur:'Die Pilze auf seinem Rücken wachsen sonst nirgends. Nur an einer Stelle im Moor hast du schon einmal solche gesehen.', wo:'Versteckt sich in der Hohlen Rieseneiche und kommt manchmal zu Besuch.'},
   rusalka: {n:'Rusalka-Frosch', h:'w', l:24, k:5, t:7, sel:'selten', a:'Teichgesang', at:'Heilt das ganze Team um 7 Leben', as:'Heilt das ganze Team um 10 Leben', b:'Irrgesang', bt:'Ein Gegner greift einmal seine Verbündeten an, Bosse sind immun', kontrolle:1,
@@ -119,7 +119,7 @@ const HOCH = {
   teich:   {c:'Seerosenduft', ct:'Bis Ende der nächsten Runde heilt sich jeder Frosch bei einem Angriff um 3', c2:'Bis Ende der nächsten Runde heilt sich jeder Frosch bei einem Angriff um 5', a2:'Team +4 Kraft bis Ende der nächsten Runde', b2:'Ein Gegner setzt zweimal aus, Bosse sind immun'},
   laub:    {c:'Klettenblatt', ct:'Die nächsten 3 Treffer auf einen Gegner machen je 5 Schaden mehr', c2:'Die nächsten 3 Treffer auf einen Gegner machen je 8 Schaden mehr', a2:'Greift mit +5 Schaden an und weicht dem nächsten Angriff aus', b2:'Trifft alle Gegner mit 1 Schaden mehr'},
   unke:    {c:'Lavaspritzer', ct:'3 Schaden an allen Gegnern, danach brennen sie 2 Runden lang für je 2', c2:'5 Schaden an allen Gegnern, danach brennen sie 2 Runden lang für je 3', a2:'Halbiert den Gegnerschaden, Angreifer verletzen sich um 4', b2:'4 Schaden, dann 4 Runden lang je 4 Giftschaden'},
-  see:     {c:'Kristallregen', ct:'Opfert 6 eigenes Leben und trifft alle Gegner mit vollem Schaden', c2:'Opfert 6 eigenes Leben und trifft alle Gegner mit +3 Schaden', a2:'Angriff mit dreifachem Schaden', b2:'3 Schaden an allen Gegnern, ihre nächsten 3 Züge machen 2 Schaden weniger'},
+  see:     {c:'Muschelregen', ct:'Opfert 6 eigenes Leben und trifft alle Gegner mit vollem Schaden', c2:'Opfert 6 eigenes Leben und trifft alle Gegner mit +3 Schaden', a2:'Angriff mit dreifachem Schaden', b2:'3 Schaden an allen Gegnern, ihre nächsten 3 Züge machen 2 Schaden weniger'},
   gras:    {c:'Pilzkreis', ct:'Wer bis Ende der nächsten Runde getroffen wird, heilt sich danach um 3', c2:'Wer bis Ende der nächsten Runde getroffen wird, heilt sich danach um 5', a2:'Heilt sich selbst um 24 Leben', b2:'Heilt den schwächsten Frosch um 18 Leben'},
   rusalka: {c:'Strudel', ct:'Entzieht einem Gegner 8 Leben und gibt sie dem schwächsten Frosch', c2:'Entzieht einem Gegner 12 Leben und gibt sie dem schwächsten Frosch', a2:'Heilt das ganze Team um 13 Leben', b2:'Ein Gegner greift zweimal seine Verbündeten an, Bosse sind immun'},
   domowoi: {c:'Kerzenschein', ct:'Ein erschöpfter Frosch steht mit 8 Leben wieder auf, einmal pro Kampf', c2:'Ein erschöpfter Frosch steht mit 16 Leben wieder auf, einmal pro Kampf', a2:'Fängt bis zu seinem nächsten Zug alle Treffer ab und nimmt dabei 6 Schaden weniger', b2:'Heilt das Team in den nächsten 3 Runden um je 6 Leben'},
@@ -179,6 +179,15 @@ const GEGNER = {
   milbe:    {n:'Milbe', l:24, k:6, t:7, typ:'beute'},
   wespe:    {n:'Wespe', l:32, k:7, t:12, typ:'feind'},
   wanze:    {n:'Stinkwanze', l:46, k:8, t:4, typ:'feind'},
+  // Fluss: fern ist der Abstand zur Kaulquappe. Wer bei 0 ist, schnappt zu; jeder Treffer treibt ihn wieder zurück
+  stichling:{n:'Stichling', l:38, k:9, t:9, typ:'feind', fern:1},
+  blindfisch:{n:'Blinder Höhlenfisch', l:84, k:15, t:4, typ:'feind', fern:2},
+  aal:      {n:'Zitteraal', l:92, k:14, t:8, typ:'feind', fern:2},
+  hecht:    {n:'Der Alte Hecht', l:340, k:17, t:8, typ:'feind', boss:1, fern:2},
+  stalker:  {n:'Der ohne Nummer', l:350, k:14, t:9, typ:'feind', boss:1},
+  rwels:    {n:'Der Riesenwels', l:205, k:13, t:4, typ:'feind', boss:1},
+  raal:     {n:'Der Riesenaal', l:250, k:13, t:7, typ:'feind', boss:1},
+  uralt:    {n:'Der Uralte Hecht', l:310, k:16, t:8, typ:'feind', boss:1},
   schwest:  {n:'Die Schwester', l:380, k:18, t:9, typ:'schatten', boss:1}
 };
 const WARE = {
@@ -216,6 +225,11 @@ stein:   {n:'Kreisstein', p:0, art:'deko', zeichen:'kreis', txt:'Trägt das Zeic
   wolfsstein: {n:'Stein des Schattenwolfs', p:0, art:'deko', licht:'#a070ff', txt:'Nachts blinzelt er. Nur der Schattenwolf hinterlässt ihn.'},
   nebelkerze:{n:'Nebelkerze', p:0, art:'deko', licht:'#7fb4ff', txt:'Sie brennt blau. Manchmal winkt jemand daraus.'},
   schwnest:  {n:'Schwesternnest', p:0, art:'deko', licht:'#fff0b0', txt:'Für zwei gebaut. Endlich.'},
+  // Figuren aus Schnitzklötzen; FIGUR sagt, was sie bewirken
+  flussbecken:{n:'Leuchtendes Flussbecken', p:0, art:'deko', licht:'#6fd8ff', txt:'Ein Stück vom verborgenen Fluss. Alle zehn haben darin gebadet.'},
+  froschfigur:{n:'Froschfigur', p:0, art:'deko', txt:'Aus einem einzigen Klotz geschnitzt. Sie lächelt ein bisschen schief.'},
+  sternfigur: {n:'Sternenfigur', p:0, art:'deko', licht:'#ffe9a8', txt:'Das Holz schimmert, obwohl niemand es bemalt hat.'},
+  muhmfigur:  {n:'Muhmenfigur', p:0, art:'deko', licht:'#c98aff', txt:'Du hast ihr keine Augen geschnitzt. Sie hat trotzdem welche.'},
   goldfrosch: {n:'Goldener Frosch', p:0, art:'deko', licht:'#ffe08a', txt:'Für alle Arten des Waldes. Er sieht dir ein bisschen ähnlich.'},
   sternglas:  {n:'Sternenglas', p:0, art:'deko', licht:'#fff0b0', txt:'Darin schwimmt das Licht deiner ersten Meisterklasse.'},
   schattenlampe:{n:'Schattenlaterne', p:0, art:'deko', licht:'#b98aff', txt:'Leuchtet dunkel. Frag nicht, wie.'},
@@ -292,10 +306,17 @@ const KATEGORIE = {
   unheim:  {n:'Unheimliches', zu:'Etwas raschelt im Moor …', k:['reisig','mobile','steinhaufen','maske']},
   tief:    {n:'Kristallhöhle', zu:'Tief unter der Erde glitzert es.', k:['kgarten','klore','mooskissen','klangstein']},
   pflanzen:{n:'Zierpflanzen', zu:'In einem Hochbeet wächst mehr, als man denkt.', k:Object.keys(PFLANZE).flatMap(k => [k, k+'r'])},
-  andenken:{n:'Andenken', zu:'Besondere Taten hinterlassen besondere Dinge.', k:['wolfsstein','nebelkerze','schwnest','goldfrosch','sternglas','schattenlampe','himmelsnest','sfrosch','shaus','snest','slaterne','smobile','sfeder']},
+  andenken:{n:'Andenken', zu:'Besondere Taten hinterlassen besondere Dinge.', k:['flussbecken','froschfigur','sternfigur','muhmfigur','wolfsstein','nebelkerze','schwnest','goldfrosch','sternglas','schattenlampe','himmelsnest','sfrosch','shaus','snest','slaterne','smobile','sfeder']},
   weihnacht:{n:'Weihnachten', k:['xtanne','xzaun','advent','lebkuchen','schlitten','schneefrosch','geschenke']}
 };
 for(const a in KATEGORIE) KATEGORIE[a].k.forEach(k => WARE[k].kat = a);
+/* ---------- Schnitzfiguren ---------- d: Umriss zum Nachfahren in einem Feld von 100 × 100 */
+const KLOTZGLUECK = .1, KLOTZPECH = 12, FIGURMAL = {frosch:1.5, stern:5, muhme:1.5};
+const FIGUR = {
+  frosch:{w:'froschfigur', t:'Seltene Frösche kommen 1,5-mal so oft.', d:'M50 26Q53 12 64 12Q78 14 72 32Q88 40 86 64Q84 84 68 84H32Q16 84 14 64Q12 40 28 32Q22 14 36 12Q47 12 50 26Z'},
+  stern: {w:'sternfigur', t:'Glitzernde Frösche tauchen fünfmal so oft auf, auch bei der Zucht.', d:'M50 8L61 36L92 39L68 59L76 88L50 71L24 88L32 59L8 39L39 36Z'},
+  muhme: {w:'muhmfigur', t:'Dein nächster Ausflug ins Nebelmoor versinkt im Wahnsinn. Dafür bringt er anderthalbmal so viel Beute.', moor:1, d:'M50 8Q76 14 72 42Q86 64 82 88H18Q14 64 28 42Q24 14 50 8Z'}
+};
 const istDezember = (d=new Date()) => d.getMonth() === 11;
 function adventKerzen(d=new Date()){ // so viele Adventssonntage sind schon da gewesen
   const v = new Date(d.getFullYear(),11,24); v.setDate(24-v.getDay()); const erster = new Date(v); erster.setDate(v.getDate()-21); return Math.max(0, Math.min(4, Math.floor((d-erster)/6048e5)+1));
@@ -313,10 +334,11 @@ function tierFund(art){
   return {staub:6+Math.floor(Math.random()*9)};
 }
 const LOCKT = ['kgarten','klangstein','mondspiegel','spieluhr','windspiel','feuerfeder','sternglas','goldfrosch','himmelsnest']; // so etwas Glitzerndes gefällt dem Raben
-// Kostüme sitzen am Kopf oder am Hals, nur zum Anschauen
+// Kostüme, nur zum Anschauen. s: Platz, an jedem darf ein Stück sitzen
+const TIERPLATZ = {kopf:'Kopf', hals:'Hals', ruecken:'Rücken'};
 const TIERKLEID = {
-  hexhut: {n:'Kleiner Hexenhut', z:{kraut:4,wermut:2}}, kapuze:{n:'Froschkapuze', z:{kraut:6,beere:2}}, blumen:{n:'Blumenkranz', z:{sonne:4,kraut:4}}, pilzkappe:{n:'Pilzhut', z:{pilz:8}},
-  umhang: {n:'Sternenumhang', z:{tau:4,beere:3}}, strick:{n:'Gestrickter Schal', z:{wermut:6}}, fluegel:{n:'Fledermausflügel', z:{faden:3,harz:2}}, wichtel:{n:'Wichtelmütze', z:{beere:6,wermut:2}, wn:1}
+  hexhut: {n:'Kleiner Hexenhut', s:'kopf', z:{kraut:4,wermut:2}}, kapuze:{n:'Froschkapuze', s:'kopf', z:{kraut:6,beere:2}}, blumen:{n:'Blumenkranz', s:'kopf', z:{sonne:4,kraut:4}}, pilzkappe:{n:'Pilzhut', s:'kopf', z:{pilz:8}},
+  umhang: {n:'Sternenumhang', s:'ruecken', z:{tau:4,beere:3}}, strick:{n:'Gestrickter Schal', s:'hals', z:{wermut:6}}, fluegel:{n:'Fledermausflügel', s:'ruecken', z:{faden:3,harz:2}}, wichtel:{n:'Wichtelmütze', s:'kopf', z:{beere:6,wermut:2}, wn:1}
 };
 /* ---------- Sternbilder ---------- p: Sterne in der Reihenfolge der Linien, jede Linie kostet Sternenstaub */
 const LINIE = 5, STERNBILD = [
@@ -408,11 +430,11 @@ function wildNeu(tag){
 }
 /* ---------- Kristallhöhle: zweite Ebene der Wildnis ----------
    Die Felder ganz links und ganz rechts in der Mitte bleiben frei, dort sind der Einstieg und das Tor. */
-const TIEFWUCHS = {geode:5, wand:5, gleis:2}, EINSTIEG = [0,3], TORPLATZ = [WILDBREIT*7-2,2];
+const TIEFWUCHS = {geode:5, wand:5, gleis:2}, EINSTIEG = [0,3], TORPLATZ = [WILDBREIT*7-2,2], FLUSSPLATZ = [11,0];
 function tiefNeu(tag){
   const n = WILDBREIT*STUECK, boden = Array(n).fill('.');
   ['w','k','k','w','k'].forEach((h,i) => { const x = 2+Math.floor((i+.2+Math.random()*.6)*(WILDBREIT*7-5)/5), y = 1+Math.floor(Math.random()*5); for(const [a,b] of [[0,0],[1,0],[0,1],[1,1],[2,1]]) if(Math.random() < .85){ const c = feldNr(x+a,y+b,WILDBREIT); if(c >= 0) boden[c] = h; } });
-  for(const [x0,y0,b] of [[EINSTIEG[0],EINSTIEG[1]-1,2],[TORPLATZ[0]-2,TORPLATZ[1]-1,4]]) for(let x=0;x<b;x++) for(let y=0;y<4;y++){ const c = feldNr(x0+x,y0+y,WILDBREIT); if(c >= 0) boden[c] = '#'; }
+  for(const [x0,y0,b] of [[EINSTIEG[0],EINSTIEG[1]-1,2],[TORPLATZ[0]-2,TORPLATZ[1]-1,4],[FLUSSPLATZ[0],-2,2]]) for(let x=0;x<b;x++) for(let y=0;y<4;y++) if(y0+y >= 0){ const c = feldNr(x0+x,y0+y,WILDBREIT); if(c >= 0) boden[c] = '#'; }
   const hind = Object.entries(TIEFWUCHS).flatMap(([a,n]) => Array.from({length:n}, () => ({a, c:-1})));
   const X = wildStreu({tag, boden:boden.join(''), hind, wuchs:[]}, ['stalag','kristallg','leuchtg','stalag','kristallg']); X.boden = X.boden.replaceAll('#','.'); return X;
 }
@@ -491,7 +513,7 @@ const FINSTER = {leben:1.6, kraft:2, eigen:['wolf','wutfuchs','wutjung','storch'
 function kampfNeu(team, gegner, ladung=0, finster=false, baum={}){ // team: {id, hp, stern, stark, neu}
   const f = team.map(x => { const F = FROSCH[x.id], w = werte(x.id, x.stern, x.zucht, baum); return {id:x.id, n:F.n, frosch:true, ...w, max:w.l, hp:Math.min(w.l, x.hp), frei:0, stern:x.stern||1, stark:!!x.stark, neu:!!x.neu, dritt:!!x.dritt, top:!!x.top, kontrolle:!x.dritt && !!(x.neu ? F.kontrolle : F.kontrolleA),
     fn:kannText(x)[0], ft:kannText(x)[1]}; });
-  const g = gegner.map(id => [id, id === 'irrlicht' && gegner.includes('reiher') ? 30 : GEGNER[id].l]).map(([id,l]) => ({id, ...GEGNER[id], max:l, hp:l, // an der Seite des Reihers sind Irrlichter zäher
+  const g = gegner.map(id => typeof id === 'object' ? [id.id, id.l, id] : [id, id === 'irrlicht' && gegner.includes('reiher') ? 30 : GEGNER[id].l]).map(([id,l,X]) => ({id, ...(X || GEGNER[id]), max:l, hp:l, // an der Seite des Reihers sind Irrlichter zäher
     bonus:0, schwach:0, gift:0, blind:false}));
   if(finster) g.filter(x => !FINSTER.eigen.includes(x.id)).forEach(x => { x.hp = x.max = Math.round(x.max*FINSTER.leben); x.k += FINSTER.kraft; });
   const u = [...f, ...g]; u.forEach((x,i) => x.i = i);
@@ -507,10 +529,15 @@ function kampfNeu(team, gegner, ladung=0, finster=false, baum={}){ // team: {id,
   if(ast(baum,'mond',1)) ladung = Math.min(VOLL, ladung+(ast(baum,'mond',7) ? 6 : 3));
   return {baum, sturm:0, fell:0, herd:0, wache:null, irrweg:0, meldung:[], u, runde:0, reihe:[], ladung, chor:polewik ? 2 : 0, chorPlus:polewik ? polewik.stern-4 : 2, warn:0, splitt:0, echo:0, stuetz:0, stuetzN:0, pechAn:0, pechN:0, baer:0, rinde:0, schutz:false, dorn:0, herdPlus:4, duft:0, pilz:0, zopf:0, saat:null, nord:0, staub:0, letzte:null, kunde:0, nochmal:false, fass:null, donner:null, gestank:0, ablenk:null, traenke:0, geklaut:0, polster:0};
 }
+// Ein Frosch unter fremdem Willen: eigene Werte und Fähigkeit, aber auf der falschen Seite. Die Kennung beginnt mit bann_, damit seine Eigenheiten nicht für die Gegner zählen
+const gebannt = (x, baum) => { const w = werte(x.id, x.stern, x.zucht, baum); return {id:'bann_'+x.id, wer:x.id, stern:x.stern, bann:1, n:FROSCH[x.id].n, l:w.l, k:w.k, t:w.t, typ:'feind', fname:kannText(x)[0], fart:nachArt(x.id)}; };
+// Der Verfolger kämpft hinter der Tür an deiner Seite: ein Frosch im Team, den niemand steuert
+const ERLEBEN = 170;
+function mitGast(K, hp){ K.u.push({id:'gast', n:'Der ohne Nummer', frosch:true, gast:1, l:ERLEBEN, max:ERLEBEN, hp:Math.min(ERLEBEN, hp), k:13, t:6, frei:99, stern:1, i:K.u.length}); return K; }
 const schwaechste = (a, ohne, n) => a.filter(x => x !== ohne && x.hp > 0).sort((p,q) => p.hp/p.max - q.hp/q.max).slice(0,n);
 // Ein Spiegel ist kein Gegner für sich: Ohne die Königin zerfällt er
 const lebt = (K, frosch) => K.u.filter(x => x.hp > 0 && !!x.frosch === frosch);
-const ende = K => !lebt(K,false).length ? 'sieg' : !lebt(K,true).length ? 'niederlage' : null;
+const ende = K => !lebt(K,false).length ? 'sieg' : !lebt(K,true).some(x => !x.gast) || K.u.some(x => x.gast && x.hp <= 0) ? 'niederlage' : null;
 function naechster(K){
   while(!ende(K)){
     const gefangen = lebt(K,true).filter(x => x.halt > 0); // ohne Storch oder ohne wachen Frosch daneben fällt der Gefangene aus dem Schnabel
@@ -522,8 +549,8 @@ function naechster(K){
       K.reihe = K.u.filter(x => x.hp > 0).sort((a,b) => (a.schlamm >= K.runde)-(b.schlamm >= K.runde) || b.t - a.t);
       if(K.donner && K.runde >= K.donner.r){ const D = K.donner, z = D.auf.hp > 0 ? D.auf : zufall(lebt(K,false)); K.donner = null; K.meldung.push({t:'sagt', s:`Es donnert! Ein Blitz schlägt in ${z.n} ein.`}); triff(K, null, z, D.n, K.meldung); if(ende(K)) return null; }
       for(const [k, ein, viele] of [['blut','blutet','bluten'],['gift','spürt das Gift','spüren das Gift']]){ const wund = lebt(K,true).filter(x => x[k] > 0); if(!wund.length) continue; K.meldung.push({t:'sagt', s:`${wund.map(x => x.n).join(' und ')} ${wund.length > 1 ? viele : ein}.`}); wund.forEach(x => { x[k]--; const n = Math.min(BLUTUNG, x.hp-1); x.hp -= n; if(n) K.meldung.push({t:'treffer', auf:x.i, n}); }); }
-      if(K.herd > 0){ K.herd--; K.meldung.push({t:'sagt', s:K.morgenlied ? 'Das Morgenlied klingt nach.' : 'Das Herdfeuer wärmt dein Team.'}); lebt(K,true).forEach(x => heile(x, K.herdPlus, K.meldung)); }
-      if(K.saat && K.runde >= K.saat.r){ const {n} = K.saat; K.saat = null; K.meldung.push({t:'sagt', s:'Ein Eichenbäumchen bricht aus dem Boden!'}); lebt(K,false).forEach(x => triff(K, null, x, n, K.meldung)); lebt(K,true).forEach(x => heile(x, n, K.meldung)); if(ende(K)) return null; }
+      if(K.herd > 0){ K.herd--; K.meldung.push({t:'sagt', s:K.morgenlied ? 'Das Morgenlied klingt nach.' : 'Das Herdfeuer wärmt dein Team.'}); lebt(K,true).forEach(x => heile(x, K.herdPlus, K.meldung)); quappeHeilt(K, K.meldung); }
+      if(K.saat && K.runde >= K.saat.r){ const {n} = K.saat; K.saat = null; K.meldung.push({t:'sagt', s:'Ein Eichenbäumchen bricht aus dem Boden!'}); lebt(K,false).forEach(x => triff(K, null, x, n, K.meldung)); lebt(K,true).forEach(x => heile(x, n, K.meldung)); quappeHeilt(K, K.meldung); if(ende(K)) return null; }
     }
     const x = K.reihe.shift();
     if(x.hp <= 0 || x.ding) continue;
@@ -546,12 +573,19 @@ const plus = K => (K.chor >= K.runde ? K.chorPlus : 0) + (K.baer >= K.runde ? 2 
 function heile(x, n, ev, weckt){ if(!x || !x.hp && !weckt) return; if(x.id === 'moosf' && x.stern > 4) n += (x.stern-4)*2; const d = Math.min(n, x.max - x.hp); x.hp += d; ev.push({t:'heil', auf:x.i, n:d}); }
 const vergifte = (x, zuege, n) => { x.giftN = Math.max(n, x.gift > 0 ? x.giftN||4 : 0); x.gift = Math.max(x.gift||0, zuege); };
 const triffAlle = (K, von, auf, n, ev) => { n = Math.max(1, n-ast(K.baum,'wurzel',3)); if(auf.id === 'regen' && auf.stern > 4){ if(auf.stern > 5) return ev.push({t:'daneben', auf:auf.i, s:`Es perlt an ${auf.n} ab.`}); n = Math.ceil(n/2); } triff(K, von, auf, n, ev); };
+// Wer das Team angreift, sticht sich an dem, was es gerade umgibt
+function dornen(K, von, ev){
+  if(K.schutz && K.dorn) triff(K, null, von, K.dorn, ev);
+  if(K.zopf >= K.runde) triff(K, null, von, K.zopfN, ev);
+  if(K.splitt >= K.runde) triff(K, null, von, 4, ev);
+  if(K.warn >= K.runde && von.hp) vergifte(von, K.warnZ, K.warnN);
+}
 function triff(K, von, auf, n, ev){
   if(von && von.hp <= 0 || auf.hp <= 0) return;
   if(auf.halt > 0) return; // im Schnabel ist er sicher
   if(von?.frosch && von.blendzug && !auf.frosch){ ev.push({t:'daneben', auf:auf.i, s:`${von.n} ist geblendet und verfehlt.`}); return; }
   if(auf.id === 'storch' && von?.frosch && K.ablenk?.hp > 0){ const m = K.ablenk; K.ablenk = null; ev.push({t:'sagt', s:'Die Feldmaus flitzt dazwischen!'}); auf = m; }
-  if(!auf.frosch && auf.unten){ ev.push({t:'daneben', auf:auf.i, s:`${auf.n} steckt tief in der Erde.`}); return; }
+  if(!auf.frosch && auf.unten){ ev.push({t:'daneben', auf:auf.i, s:auf.id === 'hecht' ? `${auf.n} lauert irgendwo im Schilf.` : `${auf.n} steckt tief in der Erde.`}); return; }
   if(auf.frosch){
     if(von && !von.frosch && (von.pechAn >= K.runde && Math.random() < von.pechN*(von.boss ? .5 : 1) || K.pechAn >= K.runde && Math.random() < K.pechN*(von.boss ? .5 : 1))){ ev.push({t:'daneben', auf:auf.i, s:`Pech! ${von.n} verfehlt.`}); return; }
     if(von && !von.frosch && Math.random() < K.irrweg){ ev.push({t:'daneben', auf:auf.i}); return; }
@@ -590,14 +624,13 @@ function triff(K, von, auf, n, ev){
   auf.hp = Math.max(ei, auf.hp - n);
   ev.push({t:'treffer', von:von && von.i, auf:auf.i, n});
   if(auf.frosch && K.fass) K.fass.n += n;
+  if(von?.frosch && auf.fern !== undefined && auf.hp && n > 7) auf.fern = Math.min(3, auf.fern+1);
+  if(!auf.frosch && auf.hp) auf.wund = (auf.wund||0)+n; // wie viel er seit seinem letzten Zug eingesteckt hat
   if(von?.frosch && !auf.frosch && K.donner) K.donner.n += K.donner.plus;
   if(!auf.frosch && auf.band >= K.runde && !K.imBand){ const z = lebt(K,false).find(g => g !== auf && g.band >= K.runde); if(z){ K.imBand = true; triff(K, null, z, Math.ceil(n*auf.bandN), ev); K.imBand = false; } }
   if(ei) ev.push({t:'sagt', s:ei === auf.auge ? `Ein rotes Auge öffnet sich. ${auf.n} hält stand!` : auf.kerze && auf.id === 'feuer' ? `${auf.n} steigt aus der Asche auf!` : `Das Laternenei leuchtet auf und rettet ${auf.n}!`});
   if(auf.frosch && von && !von.frosch){
-    if(K.schutz && K.dorn) triff(K, null, von, K.dorn, ev);
-    if(K.zopf >= K.runde) triff(K, null, von, K.zopfN, ev);
-    if(K.splitt >= K.runde) triff(K, null, von, 4, ev);
-    if(K.warn >= K.runde && von.hp) vergifte(von, K.warnZ, K.warnN);
+    dornen(K, von, ev);
     if(auf === K.wache && auf.id === 'tomate' && !von.boss && von.hp && Math.random() < (auf.top ? .65 : auf.stark ? .5 : .35)){ von.schlaf = 1; ev.push({t:'sagt', s:`${von.n} klebt am Tomatenfrosch fest!`}); }
     if(auf === K.wache && auf.id === 'herrin'){ const f = schwaechste(lebt(K,true), auf, 1)[0]; if(f){ f.schild = Math.min(20, (f.schild||0)+Math.ceil(n/2)); ev.push({t:'schild', auf:f.i}); } }
     if(auf.hp && auf.id === 'moros' && auf.stern > 4 && Math.random() < (auf.stern-4)*.25) von.schwach = Math.max(1, von.schwach);
@@ -628,10 +661,21 @@ function alsAndere(x, L, tu){
   Object.assign(x, {id:L.id, neu:L.neu, dritt:L.dritt, stark:wie && L.stark, top:wie && L.top, k:S.k+(S.top ? 3 : 0), stern:1, kontrolle:L.kontrolle});
   try { return tu(); } finally { const mehr = x.k-S.k-(S.top ? 3 : 0); Object.assign(x, S); x.k += mehr; } // Kraft, die er dabei gewonnen hat, behält er
 }
+// Was dem ganzen Team hilft, hilft auch der Kaulquappe: Heilung gibt ein Herz zurück, Schutz hält den nächsten Biss ab
+const TEAMSCHUTZ = ['schutz','fell','rinde','stuetz','irrweg','sturm','pechAn','pilz'];
+function quappeHeilt(K, ev){ const q = K.quappe; if(q?.herz > 0 && q.herz < 3){ q.herz++; ev.push({t:'quappe', gut:1, s:'Die Heilung hilft auch der Kaulquappe!'}); } }
+function mitQuappe(K, tu){
+  const q = K.quappe; if(!(q?.herz > 0)) return tu();
+  const vorher = TEAMSCHUTZ.map(k => K[k]), F = lebt(K,true).map(f => [f, f.schild||0, f.weicht]), ev = tu(), da = lebt(K,true);
+  if(da.length && da.every(f => ev.some(v => v.t === 'heil' && v.auf === f.i))) quappeHeilt(K, ev);
+  if(!q.schild && (TEAMSCHUTZ.some((k,i) => K[k] && K[k] !== vorher[i]) || F.every(([f,s]) => (f.schild||0) > s) || F.every(([f,,w]) => f.weicht && !w))){ q.schild = 1; ev.push({t:'quappe', gut:1, s:'Auch die Kaulquappe ist jetzt geschützt.'}); }
+  return ev;
+}
 function froschZug(K, x, art, ziel){
   x.blendzug = x.blend > 0 && Math.random() < .5; if(x.blend > 0) x.blend--;
+  if(art === 'kann') K.hall = x.i;
   if(art === 'kann' && x.id !== 'spuk') K.letzte = {id:x.id, neu:x.neu, dritt:x.dritt, stark:x.stark, top:x.top, kontrolle:x.kontrolle, fn:x.fn};
-  const ev = froschZug1(K, x, art, ziel); x.blendzug = false; return ev;
+  const ev = mitQuappe(K, () => froschZug1(K, x, art, ziel)); x.blendzug = false; return ev;
 }
 function froschZug1(K, x, art, ziel){
   const ev = einZug(K, x, art, ziel); if(art !== 'kann' || !K.echo) return ev; K.echo = 0;
@@ -803,8 +847,23 @@ function einZug(K, x, art, ziel){
 const ruft = (K, id, n) => { for(let i=0;i<n;i++){ const W = GEGNER[id]; K.u.push({id, ...W, max:W.l, hp:W.l, bonus:0, schwach:0, gift:0, blind:false, i:K.u.length}); } };
 /* Der Nebling: ahmt alle drei Runden einen anderen Frosch nach. NACH sagt, was er aus dessen Fähigkeit macht.
    Unter 50 % löst er sich vor jedem Wechsel auf, unter 30 % bleibt nur eine magere Gestalt mit roten Augen. */
+function schnapp(K, x, ev){ // drei Herzen hat eine Kaulquappe. Danach taucht sie ab, sterben kann sie nicht
+  x.fern = 2; const q = K.quappe;
+  if(K.wache?.hp > 0){ ev.push({t:'sagt', s:`${K.wache.n} wirft sich vor die Kaulquappe!`}); triff(K, x, K.wache, x.k, ev); return; } // wer das Team bewacht, bewacht auch sie
+  if(q.schild){ q.schild = 0; ev.push({t:'quappe', gut:1, s:`${x.n} beißt daneben. Die Kaulquappe ist geschützt!`}); dornen(K, x, ev); return; }
+  q.herz--; dornen(K, x, ev); ev.push({t:'quappe', s:K.quappe.herz ? `${x.n} schnappt nach der Kaulquappe!` : 'Die Kaulquappe taucht ab. Vielleicht findest du sie ein andermal wieder.'});
+}
 const NACH = {alle:['smej','polos','kolob','wodja','see','schubin','blick'], heil:['gras','rusalka','polew','bannik','moosf','regen'], schild:['unke','domowoi','erd','tomate','herrin','geburt','glas'], gift:['pfeil','feuer','knob','bolot'], fessel:['kiki','gelb','leschi','moros','moor','alko'], staerke:['teich','spuk','licho']};
 const nachArt = id => Object.keys(NACH).find(a => NACH[a].includes(id)) || 'hart';
+// Was eine fremde Fähigkeit auf der Gegenseite bewirkt. Gebannte heilen den, der sie lenkt
+function nachahmen(K, x, ziele, trifft, reihum, kraft, ev){
+  ({
+    alle(){ reihum(7, x.fname); }, heil(){ ev.push({t:'kann', auf:x.i, s:x.fname}); heile(x.bann && lebt(K,false).find(g => g.boss) || x, x.bann ? 14 : 18, ev); }, schild(){ ev.push({t:'kann', auf:x.i, s:x.fname}); x.schild = Math.max(x.schild||0, 16); },
+    gift(){ const z = zufall(ziele); if(trifft(z, kraft-5, x.fname)) z.gift = 2-ast(K.baum,'wurzel',2); },
+    fessel(){ const frei = ziele.length > 1 && !lebt(K,true).some(f => f.fest > 0), z = zufall(ziele); if(trifft(z, kraft-5, x.fname) && frei){ z.fest = 1; z.faden = 2; } },
+    staerke(){ ev.push({t:'kann', auf:x.i, s:x.fname}); x.bonus = Math.min(4, (x.bonus||0)+2); }, hart(){ trifft(zufall(ziele), kraft+4, x.fname); }
+  })[x.fart]();
+}
 function neblingZug(K, x, ziele, trifft, reihum, kraft, ev){
   const teil = x.hp/x.max;
   if(!x.mager && x.hp <= Math.ceil(x.max*.3)){ Object.assign(x, {mager:1, wut:true, form:null, fi:-1, dunst:0, offen:0}); x.t += 5; ev.push({t:'sagt', s:'Der Nebel fällt von ihm ab. Darunter steht etwas Mageres mit roten Augen.'}); return ev; }
@@ -821,12 +880,7 @@ function neblingZug(K, x, ziele, trifft, reihum, kraft, ev){
     if(teil < .5) return ev; // solange er stark ist, kostet ihn der Wechsel keinen Zug
   }
   if(x.dunst) return ev;
-  if(Math.random() < .5) ({
-    alle(){ reihum(7, x.fname); }, heil(){ ev.push({t:'kann', auf:x.i, s:x.fname}); heile(x, 18, ev); }, schild(){ ev.push({t:'kann', auf:x.i, s:x.fname}); x.schild = Math.max(x.schild||0, 16); },
-    gift(){ const z = zufall(ziele); if(trifft(z, kraft-5, x.fname)) z.gift = 2-ast(K.baum,'wurzel',2); },
-    fessel(){ const frei = ziele.length > 1 && !lebt(K,true).some(f => f.fest > 0), z = zufall(ziele); if(trifft(z, kraft-5, x.fname) && frei){ z.fest = 1; z.faden = 2; } },
-    staerke(){ ev.push({t:'kann', auf:x.i, s:x.fname}); x.bonus = Math.min(4, (x.bonus||0)+2); }, hart(){ trifft(zufall(ziele), kraft+4, x.fname); }
-  })[x.fart](); else trifft(zufall(ziele), kraft, 'Nebelhieb');
+  if(Math.random() < .5) nachahmen(K, x, ziele, trifft, reihum, kraft, ev); else trifft(zufall(ziele), kraft, 'Nebelhieb');
   return ev;
 }
 const blickStufe = x => Math.min(3, Math.floor((1-x.hp/x.max)*4));
@@ -848,6 +902,38 @@ function gegnerZug(K, x){
   if(!ziele.length) return ev;
   const trifft = (z, n, wie) => { const v = ev.length; ev.push({t:'kann', auf:x.i, s:wie}); triff(K, x, z, Math.max(1, n), ev); return ev.slice(v).some(q => q.t === 'treffer' && q.auf === z.i && q.von === x.i) && z.hp > 0; };
   const reihum = (n, wie) => { ev.push({t:'kann', auf:x.i, s:wie}); ziele.forEach(z => triffAlle(K, x, z, Math.max(1, n-ab), ev)); return ev; };
+  if(x.bann){ if(Math.random() < .5) nachahmen(K, x, ziele, trifft, reihum, kraft, ev); else trifft(zufall(ziele), kraft, 'Leerer Blick'); return ev; }
+  const wund = x.wund||0; x.wund = 0;
+  if(x.id === 'hecht' && x.gang){ // aus dem Schilf heraus holt er sich die Kaulquappe, sonst den schwächsten Frosch
+    x.gang = 0; x.offen = K.runde+1; x.offenN = 5; if(K.quappe?.herz > 0) schnapp(K, x, ev); else trifft(schwaechste(ziele, null, 1)[0], kraft+6, 'Aus dem Schilf'); return ev;
+  }
+  if(x.fern !== undefined && K.quappe?.herz > 0){
+    if(x.fern < 1){ schnapp(K, x, ev); return ev; }
+    if(Math.random() < (x.boss ? .45 : .8)){ x.fern--; ev.push({t:'sagt', s:x.fern ? `${x.n} schwimmt näher an die Kaulquappe heran.` : `${x.n} ist gleich bei der Kaulquappe!`}); return ev; }
+  }
+  if(x.id === 'stichling'){ trifft(zufall(ziele), kraft+2*(lebt(K,false).filter(g => g.id === 'stichling').length-1), 'Stachelstoß'); return ev; }
+  if(x.id === 'blindfisch'){ const z = ziele.find(f => f.i === K.hall); trifft(z || zufall(ziele), kraft+(z ? 3 : 0), z ? 'Dem Klang nach' : 'Blinder Biss'); return ev; } // hört, wer zuletzt eine Fähigkeit benutzt hat
+  if(x.id === 'aal'){ const z = zufall(ziele), n = ziele[(ziele.indexOf(z)+1)%ziele.length]; trifft(z, kraft-2, 'Stromschlag'); if(n !== z && n.hp > 0){ ev.push({t:'sagt', s:`Der Schlag springt auf ${n.n} über!`}); triffAlle(K, x, n, Math.ceil(kraft/2), ev); } return ev; }
+  if(x.id === 'hecht'){ const w = Math.random(); if(w < .3){ x.gang = 1; x.unten = true; ev.push({t:'sagt', s:'Der Alte Hecht verschwindet im Schilf.'}); return ev; } if(w < .5) return reihum(8, 'Schwanzschlag'); trifft(zufall(ziele), kraft, 'Hechtbiss'); return ev; }
+  if(x.id === 'stalker'){
+    if(!x.haus && x.hp <= x.max/2){ x.haus = 1; x.ort = 'wand'; x.wut = true; x.bonus = 2; x.t += 3; ev.push({t:'sagt', s:'Das Hexenhaus steht auf, packt ihn mit seinen Armen und schleudert ihn zu Boden!'}); K.roh = true; triff(K, null, x, 26, ev); K.roh = false; return ev; }
+    x.ort = zufall(['dach','wand','tuer'].filter(o => o !== x.ort)); ev.push({t:'zeichne'});
+    if(x.ort === 'dach') return reihum(x.wut ? 10 : 8, 'Sprung vom Dach');
+    if(x.ort === 'wand'){ trifft(schwaechste(ziele, null, 1)[0], kraft+2, 'Lange Zunge'); return ev; }
+    trifft(zufall(ziele), kraft-4, 'Krallenhieb'); x.offen = K.runde+1; x.offenN = 7; if(x.hp) ev.push({t:'sagt', s:'Er richtet sich auf. Der Kristall in seiner Brust liegt frei!'}); return ev;
+  }
+  const er = lebt(K,true).find(f => f.gast);
+  if(x.id === 'rwels'){ if(Math.random() < .35){ reihum(6, 'Sog'); if(er?.hp > 0){ ev.push({t:'sagt', s:'Der Sog reißt ihn fast vom Felsen!'}); triff(K, x, er, 9, ev); } return ev; } trifft(er && Math.random() < .4 ? er : zufall(ziele), kraft, 'Riesenmaul'); return ev; }
+  if(x.id === 'raal'){ // umschlingt den Felsen, bis er genug eingesteckt hat
+    if(x.wickel && wund >= 24){ x.wickel = 0; x.offen = K.runde+1; x.offenN = 4; ev.push({t:'sagt', s:'Der Riesenaal lässt den Felsen los!'}); return ev; }
+    if(x.wickel && er){ ev.push({t:'kann', auf:x.i, s:'Umschlingen'}); triff(K, x, er, 13, ev); return ev; }
+    if(er && Math.random() < .45){ x.wickel = 1; ev.push({t:'sagt', s:'Der Riesenaal schlingt sich um den Felsen und drückt zu. Triff ihn hart, dann lässt er los!'}); return ev; }
+    if(Math.random() < .35) return reihum(8, 'Stromschlag'); trifft(zufall(ziele), kraft, 'Schlangenbiss'); return ev;
+  }
+  if(x.id === 'uralt'){
+    if(wund >= 26 && Math.random() < .6){ ev.push({t:'sagt', s:'Ein Treffer ins Auge! Der Uralte Hecht schnappt ins Leere.'}); return ev; }
+    const w = Math.random(); if(w < .3) return reihum(9, 'Flutwelle'); if(er && w < .62){ trifft(er, kraft+3, 'Uralter Biss'); return ev; } trifft(zufall(ziele), kraft+2, 'Uralter Biss'); return ev;
+  }
   if(x.id === 'fmaus'){
     if(!K.ablenk && lebt(K,false).some(g => g.id === 'storch') && Math.random() < .4){ K.ablenk = x; ev.push({t:'kann', auf:x.i, s:'Ablenken'}); return ev; }
     trifft(zufall(ziele), kraft, 'Knabbern'); return ev;
@@ -971,7 +1057,8 @@ function gegnerZug(K, x){
 // Greift die Hexe ein, verbraucht das nur den Zug des Froschs, der gerade dran ist.
 const trankHeilt = (baum, art) => (art === 'gross' ? 30 : 15)+(ast(baum,'quelle',1) ? 5 : 0), mondKraft = (K, art='mond') => (art === 'blut' ? 35+(K.rot ? 10 : 0)+(ast(K.baum,'mond',4) ? 7 : 0) : 20+(ast(K.baum,'mond',4) ? 4 : 0))+K.nord;
 // Neben Tränken: der gewählte Hexenskill. Blutmond braucht ein Ziel
-function hexenZug(K, art, ziel){
+const hexenZug = (K, art, ziel) => mitQuappe(K, () => hexenZug1(K, art, ziel));
+function hexenZug1(K, art, ziel){
   const V = TRANK[art]?.von, U = K.kunde; if(TRANK[art] && U){ K.kunde = 0; K.kundeN = U; K.nochmal = true; const e = hexenZug(K, art, ziel); K.kundeN = 0; return e; } // Kräuterkunde
   if(V) return V.flatMap(k => hexenZug(K, k, ziel)); // Kombinationstrank: beide Wirkungen in einem Zug
   const ev = [], lang = K.kundeN||0;
@@ -1075,6 +1162,32 @@ function karteTiefmoor(nacht){
 const gruppeTiefmoor = ebene => zufall(ebene < 3 ? [['fmaus','fmaus','egel'],['raub','fmaus'],['geist','egel'],['moorschatten','fmaus']] : [['moorschatten','moorschatten'],['fmaus','fmaus','fmaus'],['raub','geist'],['geist','moorschatten','fmaus']]);
 const karteKrone = frei => [['kampf','kampf'], ['truhe','kampf'].sort(() => Math.random()-.5), ['kampf','kampf'], ['rast'], [frei ? 'schatz' : 'boss']];
 const gruppeKrone = ebene => zufall(ebene < 1 ? [['milbe','milbe','milbe'],['wespe','milbe']] : ebene < 2 ? [['wespe','wanze'],['milbe','wanze','milbe']] : [['wespe','wanze','wespe'],['wanze','wanze'],['wespe','milbe','wespe']]);
+/* ---------- Der verborgene Fluss ---------- */
+const karteFluss = () => [['kampf','truhe'].sort(() => Math.random()-.5), ['retten'], ['kampf','rast'].sort(() => Math.random()-.5), ['retten'], ['boss']];
+const gruppeFluss = ebene => zufall(ebene < 2 ? [['stichling','stichling','stichling'],['stichling','blindfisch']] : [['aal','blindfisch'],['stichling','aal','stichling'],['blindfisch','stichling','blindfisch']]);
+const HALLE = [['stichling','rwels','stichling'], ['raal'], ['aal','uralt','aal']];
+const FLUSSNOTIZ = 9, FLUSSPECH = 3, SICHTUNGEN = 7, WACHSTAGE = 3; // ab dieser Notiz, spätestens beim vierten Mal; so oft sieht man ihn, so viele Spieltage wächst er
+// Die Durchgestrichenen. q: was an ihnen anders ist, nr: ihr Schild
+const VERLOREN = [
+  {q:'blatt', nr:3, t:'Aus ihrem Kopf wächst ein Keim. Sie hält ihn immer in die Richtung, in der oben die Sonne steht.'},
+  {q:'augen', nr:12, t:'Im Bericht waren es noch vier Augen. Das fünfte hat dich nicht mehr losgelassen.'},
+  {q:'glut', nr:20, t:'Auf ihrem Kopf brennt eine kleine Flamme, sogar unter Wasser. Die anderen wärmen sich an ihr.'},
+  {q:'ton', nr:31, t:'Sie singt noch immer. Hier unten hält sich niemand mehr die Ohren zu.'},
+  {q:'stern', nr:8, t:'In ihrer Haut ist Nacht. Sie hat den Himmel nie gesehen und trägt ihn trotzdem bei sich.'},
+  {q:'moos', nr:17, t:'Auf ihr wächst ein Garten. Winzige Schnecken wohnen darin und zahlen keine Miete.'},
+  {q:'blase', nr:26, t:'Sie lebt in ihrer eigenen Blase und winkt heraus.'},
+  {q:'doppel', nr:22, t:'Zwei Schwänze, zwei Meinungen. Meistens schwimmt sie im Kreis.'},
+  {q:'horn', nr:35, t:'Mit ihrem Horn hat sie ein Loch in die Käfigtür gebohrt. Für alle anderen.'},
+  {q:'schatten', nr:38, t:'Ihr Schatten schwimmt ein kleines Stück hinter ihr her. Er ist ein bisschen zu langsam.'}
+];
+// Seine Hütte: Stufen und Einrichtung. b: Bretter, s: Staub, z: Zutaten; ohne Preis ist es ein Andenken
+const HUTTE = [null, {n:'Strohlager', b:10}, {n:'Holzhütte', b:25, z:{harz:5}}, {n:'Gemütliche Höhle', b:50, s:500, z:{leuchtmoos:6}}];
+const MOEBELPLATZ = {bett:'Bett', boden:'Boden', wand:'Wand', decke:'Decke', ding:'Lieblingsding'};
+const MOEBELWARE = {
+  nest:{p:'bett', n:'Moosnest', b:2}, haengebett:{p:'bett', n:'Hängebett', b:4}, teppich:{p:'boden', n:'Flickenteppich', b:3}, moosteppich:{p:'boden', n:'Moosteppich', b:2, z:{leuchtmoos:2}},
+  schild:{p:'wand', n:'Sein altes Schild'}, bild:{p:'wand', n:'Bild von euch beiden'}, muschelvorhang:{p:'wand', n:'Muschelvorhang', b:2, z:{perle:1}},
+  gluehlampe:{p:'decke', n:'Glühwürmchenlampe', b:3}, mobile:{p:'decke', n:'Mondmobile', b:3}, schloss:{p:'ding', n:'Offenes Käfigschloss'}, napf:{p:'ding', n:'Futternapf', b:1}, ball:{p:'ding', n:'Lieblingsball', b:1}
+};
 /* ---------- Schieberätsel ---------- drei Spalten, vier Reihen, 0 ist die Lücke. Gelöst: 1 bis 11, dann die Lücke unten rechts */
 const PB = 3, PH = 4, PFERTIG = [...Array(PB*PH-1).keys()].map(i => i+1).concat(0);
 const pNachbarn = l => [[l%PB > 0, l-1], [l%PB < PB-1, l+1], [l >= PB, l-PB], [l < PB*(PH-1), l+PB]].filter(([da]) => da).map(([,n]) => n);
@@ -1227,4 +1340,4 @@ function biete(h, preis, gebot, trink=0){ // h: {rest, min}; trink: heute schon 
   h.rest--;
   return {ok:false, laune:h.rest ? 'gegen' : 'stur', gegen:h.rest ? h.min : preis, ruf:AERGER[h.rest]};
 }
-if(typeof module !== 'undefined') module.exports = {MOORART,karteTiefmoor,gruppeTiefmoor,karteKrone,gruppeKrone,PFERTIG,pNachbarn,pGeloest,pSchieb,pMischen,pGueltig,pHilfe,FALLRUF,NACH,packt,BECKEN,EIPREIS,BEETKRAUT,PFLANZE,kreuzung,KATEGORIE,istDezember,adventKerzen,TIER,tierFund,TIERKLEID,STERNBILD,LINIE,blutTag,klarTag,reifeZeit,blutZwischen,beetStand,HOEHLENART,TIEFENART,FUND,fundArt,losen,sucheSeite,seiteOffen,SEITEN,tiefNeu,zone,gruppeTief,tiefBoss,REZEPT,KESSEL,HOEHLENKOEDER,EINSTIEG,TORPLATZ,eigeneSterne,BAUM,SKILL,ast,trankHeilt,mondKraft,STUETZ,kartePortal,blickStufe,HOEHEN,hoehenStufe,stumpfBeute,karteFinster,gruppeFinster,SPALT,FRIEDLICH,FINSTER,PAAR,paarVon,ZUCHT,zuchtKosten,schwellen,GLITZER,HEFTEN,kannText,HOCH,karteMoor,gruppeMoor,wahnStufe,WAHN,HANDEL,irrlichtFolge,ZUTAT,TRANK,PACKT,mische,wildNeu,wildStreu,wildEreignis,gruppeWild,WILDWUCHS,SPIELTAG,uhr,dunkelheit,GRUND,WECHSELND,DEKOWARE,elsterTag,rufPlus,spalte,zeile,feldNr,links,verwildert,gewuerfelt,HINDERNIS,karteBau,gruppeBau,FROSCH,GEGNER,WARE,KLEID,VOLL,STERNE,AUSBAU,ZEICHENPREIS,sterne,werte,ausbeute,ruhezeit,kampfNeu,naechster,froschZug,gegnerZug,hexenZug,belebe,zielOk,lebt,ende,karteNeu,verbunden,gruppe,zeichen,platz,lockt,biete,anbiss};
+if(typeof module !== 'undefined') module.exports = {karteFluss,gruppeFluss,HALLE,VERLOREN,HUTTE,MOEBELWARE,MOEBELPLATZ,gebannt,mitGast,ERLEBEN,SICHTUNGEN,FIGUR,FIGURMAL,KLOTZGLUECK,KLOTZPECH,MOORART,karteTiefmoor,gruppeTiefmoor,karteKrone,gruppeKrone,PFERTIG,pNachbarn,pGeloest,pSchieb,pMischen,pGueltig,pHilfe,FALLRUF,NACH,packt,BECKEN,EIPREIS,BEETKRAUT,PFLANZE,kreuzung,KATEGORIE,istDezember,adventKerzen,TIER,tierFund,TIERKLEID,TIERPLATZ,STERNBILD,LINIE,blutTag,klarTag,reifeZeit,blutZwischen,beetStand,HOEHLENART,TIEFENART,FUND,fundArt,losen,sucheSeite,seiteOffen,SEITEN,tiefNeu,zone,gruppeTief,tiefBoss,REZEPT,KESSEL,HOEHLENKOEDER,EINSTIEG,TORPLATZ,eigeneSterne,BAUM,SKILL,ast,trankHeilt,mondKraft,STUETZ,kartePortal,blickStufe,HOEHEN,hoehenStufe,stumpfBeute,karteFinster,gruppeFinster,SPALT,FRIEDLICH,FINSTER,PAAR,paarVon,ZUCHT,zuchtKosten,schwellen,GLITZER,HEFTEN,kannText,HOCH,karteMoor,gruppeMoor,wahnStufe,WAHN,HANDEL,irrlichtFolge,ZUTAT,TRANK,PACKT,mische,wildNeu,wildStreu,wildEreignis,gruppeWild,WILDWUCHS,SPIELTAG,uhr,dunkelheit,GRUND,WECHSELND,DEKOWARE,elsterTag,rufPlus,spalte,zeile,feldNr,links,verwildert,gewuerfelt,HINDERNIS,karteBau,gruppeBau,FROSCH,GEGNER,WARE,KLEID,VOLL,STERNE,AUSBAU,ZEICHENPREIS,sterne,werte,ausbeute,ruhezeit,kampfNeu,naechster,froschZug,gegnerZug,hexenZug,belebe,zielOk,lebt,ende,karteNeu,verbunden,gruppe,zeichen,platz,lockt,biete,anbiss};
